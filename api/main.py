@@ -1,0 +1,170 @@
+# -*- coding: utf-8 -*-
+"""FastAPI: endpoint único POST /api/analisar + arquivos estáticos do
+frontend. Ver briefing_aplicacao_web.md para o contrato completo."""
+
+import asyncio
+import logging
+import os
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import config
+from .explicacao import (ExplicadorIndisponivel, monta_atribuicoes,
+                          shap_vetor, sinais_presentes)
+from .linguagem import gerar_explicacao
+from .modelo import ModeloIndisponivel, servico_modelo
+from .schemas import PedidoAnalise
+from .seguranca import (ip_do_cliente, teto_global_atingido,
+                         valida_corpo_bruto, verifica_limites_ip,
+                         verifica_turnstile)
+from .verificacao import verifica
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("arboviroses.main")
+
+MODO_DEV = config.AMBIENTE != "producao"
+
+app = FastAPI(
+    title="Triagem de arboviroses",
+    docs_url="/docs" if MODO_DEV else None,
+    redoc_url="/redoc" if MODO_DEV else None,
+    openapi_url="/openapi.json" if MODO_DEV else None,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[config.CORS_ORIGIN],
+    allow_credentials=False,
+    allow_methods=["POST", "GET"],
+    allow_headers=["Content-Type"],
+)
+
+
+@app.middleware("http")
+async def cabecalhos_seguranca(request: Request, call_next):
+    resposta = await call_next(request)
+    resposta.headers["X-Content-Type-Options"] = "nosniff"
+    resposta.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    resposta.headers["Permissions-Policy"] = (
+        "camera=(), microphone=(), geolocation=()"
+    )
+    resposta.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
+    resposta.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "style-src 'self' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "script-src 'self'; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none'"
+    )
+    return resposta
+
+
+@app.exception_handler(Exception)
+async def excecao_generica(request: Request, exc: Exception):
+    # nunca devolve rastreamento de pilha, caminho de arquivo ou nome de
+    # biblioteca para fora (briefing 7.9); o detalhe fica só no log
+    logger.exception("erro não tratado em %s", request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Erro interno. Tente novamente."})
+
+
+@app.get("/api/status")
+async def status():
+    """Usado por monitoramento simples; não expõe detalhe de implementação."""
+    return {"modelo_disponivel": servico_modelo.disponivel}
+
+
+@app.post("/api/analisar")
+async def analisar(request: Request):
+    ip = ip_do_cliente(request)
+    verifica_limites_ip(ip)
+
+    corpo = await valida_corpo_bruto(request)
+    try:
+        pedido = PedidoAnalise.model_validate_json(corpo)
+    except Exception:
+        raise HTTPException(status_code=422, detail="Corpo não corresponde ao esquema esperado.")
+
+    await verifica_turnstile(pedido.turnstile_token, ip)
+
+    try:
+        return await asyncio.wait_for(
+            _processa(pedido), timeout=config.TIMEOUT_REQUISICAO_SEGUNDOS
+        )
+    except asyncio.TimeoutError:
+        raise HTTPException(status_code=504, detail="Tempo de resposta excedido. Tente novamente.")
+
+
+async def _processa(pedido: PedidoAnalise) -> dict:
+    if not servico_modelo.disponivel:
+        raise HTTPException(
+            status_code=503,
+            detail="A classificação está indisponível no momento. "
+                   "O modelo ainda não foi carregado no servidor.",
+        )
+
+    try:
+        x = servico_modelo.vetor_entrada(pedido)
+        proba_dengue = float(servico_modelo.modelo.predict_proba(x)[:, 1][0])
+        contrib = await asyncio.to_thread(shap_vetor, x)
+    except ModeloIndisponivel as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except ExplicadorIndisponivel as e:
+        raise HTTPException(status_code=503, detail=str(e))
+
+    classe = "Dengue" if proba_dengue >= config.LIMIAR_DENGUE else "Chikungunya"
+    p_dengue = round(proba_dengue * 100, 1)
+    p_chik = round(100 - p_dengue, 1)
+    faixa_incerta = config.FAIXA_INCERTA_MIN <= proba_dengue <= config.FAIXA_INCERTA_MAX
+
+    atribuicoes = monta_atribuicoes(x, contrib)
+    caso = {
+        "classe_predita": classe,
+        "probabilidades": {"Dengue": p_dengue, "Chikungunya": p_chik},
+        "sinais_presentes": sinais_presentes(x),
+        "atribuicoes": atribuicoes,
+    }
+
+    if teto_global_atingido():
+        from .linguagem import explicacao_referencia
+        texto, origem = explicacao_referencia(caso), "referencia"
+    else:
+        texto, origem = await asyncio.to_thread(gerar_explicacao, caso)
+
+    resultado_verificacao = verifica(texto, caso)
+    if origem == "modelo" and resultado_verificacao["reprovacao_grave"]:
+        from .linguagem import explicacao_referencia
+        texto = explicacao_referencia(caso)
+        origem = "referencia"
+        resultado_verificacao = verifica(texto, caso)
+
+    atribuicoes_resposta = [
+        {
+            "rotulo": a["rotulo"], "valor": a["valor"],
+            "empurra_para": a["empurra_para"],
+            "peso": a["peso"].replace("peso ", ""),
+            "natureza": a["natureza"],
+        }
+        for a in atribuicoes
+    ]
+
+    return {
+        "classe": classe,
+        "probabilidades": {"Dengue": p_dengue / 100, "Chikungunya": p_chik / 100},
+        "faixa_incerta": faixa_incerta,
+        "atribuicoes": atribuicoes_resposta,
+        "explicacao": texto,
+        "origem_explicacao": origem,
+        "verificacao": {
+            "aprovada": resultado_verificacao["aprovado"],
+            "criterios_falhos": resultado_verificacao["falhas"],
+        },
+    }
+
+
+# arquivos estáticos do frontend, servidos pelo mesmo processo
+_DIR_FRONTEND = os.path.join(config.BASE_DIR, "app")
+app.mount("/", StaticFiles(directory=_DIR_FRONTEND, html=True), name="frontend")

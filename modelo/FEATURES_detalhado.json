@@ -1,0 +1,274 @@
+{
+  "aviso": "A ORDEM desta lista e obrigatoria. O XGBoost recebe um vetor posicional: inverter duas colunas produz predicao errada em silencio, sem erro. Monte o vetor percorrendo esta lista, nunca um dicionario.",
+  "n_features": 25,
+  "ordem": [
+    "NU_IDADE_N",
+    "CS_SEXO",
+    "CS_GESTANT",
+    "MES_SINTOMA",
+    "FEBRE",
+    "MIALGIA",
+    "CEFALEIA",
+    "EXANTEMA",
+    "VOMITO",
+    "NAUSEA",
+    "DOR_COSTAS",
+    "DOR_RETRO",
+    "CONJUNTVIT",
+    "ARTRITE",
+    "ARTRALGIA",
+    "PETEQUIA_N",
+    "LEUCOPENIA",
+    "LACO",
+    "DIABETES",
+    "HIPERTENSA",
+    "RENAL",
+    "AUTO_IMUNE",
+    "HEMATOLOG",
+    "HEPATOPAT",
+    "ACIDO_PEPT"
+  ],
+  "colunas": [
+    {
+      "ordem": 0,
+      "coluna": "NU_IDADE_N",
+      "rotulo": "idade",
+      "tipo": "numerica",
+      "natureza": "nao clinica",
+      "minimo": 0,
+      "maximo": 120,
+      "unidade": "anos"
+    },
+    {
+      "ordem": 1,
+      "coluna": "CS_SEXO",
+      "rotulo": "sexo",
+      "tipo": "categorica",
+      "natureza": "nao clinica",
+      "dominio": {
+        "0": "masculino",
+        "1": "feminino"
+      }
+    },
+    {
+      "ordem": 2,
+      "coluna": "CS_GESTANT",
+      "rotulo": "situação gestacional",
+      "tipo": "categorica",
+      "natureza": "nao clinica",
+      "dominio": {
+        "1": "1º trimestre",
+        "2": "2º trimestre",
+        "3": "3º trimestre",
+        "4": "idade gestacional ignorada",
+        "5": "não gestante",
+        "6": "não se aplica",
+        "9": "ignorado"
+      }
+    },
+    {
+      "ordem": 3,
+      "coluna": "MES_SINTOMA",
+      "rotulo": "mês de início",
+      "tipo": "categorica",
+      "natureza": "nao clinica",
+      "dominio": {
+        "1": "janeiro",
+        "2": "fevereiro",
+        "3": "março",
+        "4": "abril",
+        "5": "maio",
+        "6": "junho",
+        "7": "julho",
+        "8": "agosto",
+        "9": "setembro",
+        "10": "outubro",
+        "11": "novembro",
+        "12": "dezembro"
+      }
+    },
+    {
+      "ordem": 4,
+      "coluna": "FEBRE",
+      "rotulo": "febre",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 5,
+      "coluna": "MIALGIA",
+      "rotulo": "mialgia",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 6,
+      "coluna": "CEFALEIA",
+      "rotulo": "cefaleia",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 7,
+      "coluna": "EXANTEMA",
+      "rotulo": "exantema",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 8,
+      "coluna": "VOMITO",
+      "rotulo": "vômito",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 9,
+      "coluna": "NAUSEA",
+      "rotulo": "náusea",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 10,
+      "coluna": "DOR_COSTAS",
+      "rotulo": "dor nas costas",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 11,
+      "coluna": "DOR_RETRO",
+      "rotulo": "dor retro-orbital",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 12,
+      "coluna": "CONJUNTVIT",
+      "rotulo": "conjuntivite",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 13,
+      "coluna": "ARTRITE",
+      "rotulo": "artrite",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 14,
+      "coluna": "ARTRALGIA",
+      "rotulo": "artralgia",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 15,
+      "coluna": "PETEQUIA_N",
+      "rotulo": "petéquias",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 16,
+      "coluna": "LEUCOPENIA",
+      "rotulo": "leucopenia",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 17,
+      "coluna": "LACO",
+      "rotulo": "prova do laço positiva",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 18,
+      "coluna": "DIABETES",
+      "rotulo": "diabetes",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 19,
+      "coluna": "HIPERTENSA",
+      "rotulo": "hipertensão arterial",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 20,
+      "coluna": "RENAL",
+      "rotulo": "doença renal crônica",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 21,
+      "coluna": "AUTO_IMUNE",
+      "rotulo": "doença autoimune",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 22,
+      "coluna": "HEMATOLOG",
+      "rotulo": "doença hematológica",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 23,
+      "coluna": "HEPATOPAT",
+      "rotulo": "hepatopatia",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    },
+    {
+      "ordem": 24,
+      "coluna": "ACIDO_PEPT",
+      "rotulo": "doença ácido-péptica",
+      "tipo": "binaria",
+      "natureza": "clinica"
+    }
+  ],
+  "grupos": {
+    "sinais_clinicos": [
+      "FEBRE",
+      "MIALGIA",
+      "CEFALEIA",
+      "EXANTEMA",
+      "VOMITO",
+      "NAUSEA",
+      "DOR_COSTAS",
+      "DOR_RETRO",
+      "CONJUNTVIT",
+      "ARTRALGIA",
+      "ARTRITE",
+      "PETEQUIA_N",
+      "LEUCOPENIA",
+      "LACO"
+    ],
+    "comorbidades": [
+      "DIABETES",
+      "HIPERTENSA",
+      "RENAL",
+      "AUTO_IMUNE",
+      "HEMATOLOG",
+      "HEPATOPAT",
+      "ACIDO_PEPT"
+    ],
+    "dados_do_caso": [
+      "NU_IDADE_N",
+      "CS_SEXO",
+      "CS_GESTANT",
+      "MES_SINTOMA"
+    ]
+  },
+  "removidas": {
+    "CS_RACA": "removida do conjunto final por atuar como proxy de regiao; custo medido de 0,0164 de Macro-F1"
+  }
+}

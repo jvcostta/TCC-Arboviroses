@@ -1,0 +1,14 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# artefatos do modelo (fornecidos à parte, nunca versionados aqui)
+modelo/modelo_xgboost.json
+modelo/FEATURES.json
+
+# pasta de extração original do modelo, redundante com /modelo
+extracao_modelo/
+
+.DS_Store

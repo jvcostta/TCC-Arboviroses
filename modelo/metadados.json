@@ -1,0 +1,65 @@
+{
+  "procedencia": {
+    "gerado_por": "15_exporta_modelo.py",
+    "gerado_em": "2026-11-26T23:37:13+00:00",
+    "sha256_modelo": "781930c7f9ad0d974635f33fa1e6fe61618364b3ea9dc5f4616f99b2bce9423d",
+    "random_state": 42,
+    "n_estimators": 100,
+    "registros_treino": 2681516,
+    "registros_teste": 670379
+  },
+  "classes": {
+    "positiva": "Dengue",
+    "negativa": "Chikungunya",
+    "observacao": "predict_proba[:, 1] e a probabilidade de Dengue. Prediz Dengue quando p >= limiar."
+  },
+  "limiar": {
+    "adotado": 0.56,
+    "padrao_da_biblioteca": 0.5,
+    "justificativa": "calibrado sobre o treino por validacao cruzada (script 14) e aplicado uma unica vez ao teste. Em 0,56 o Macro-F1 melhora E a revocacao de Chikungunya sobe, de modo que 0,50 nao era o ponto de operacao adequado nem sob custos iguais."
+  },
+  "faixa_incerta": {
+    "minimo": 0.45,
+    "maximo": 0.55,
+    "regra": "quando a probabilidade da classe predita cai nesta faixa, a explicacao e obrigada a declarar que a distincao e incerta, e a interface deve sinaliza-lo."
+  },
+  "desempenho_teste_reservado": {
+    "limiar_050": {
+      "limiar": 0.5,
+      "acuracia": 0.7392,
+      "macro_f1": 0.7186,
+      "dengue": {
+        "precisao": 0.7471,
+        "revocacao": 0.8486,
+        "f1": 0.7946
+      },
+      "chikungunya": {
+        "precisao": 0.7227,
+        "revocacao": 0.5786,
+        "f1": 0.6427
+      }
+    },
+    "limiar_adotado": {
+      "limiar": 0.56,
+      "acuracia": 0.7353,
+      "macro_f1": 0.7229,
+      "dengue": {
+        "precisao": 0.7673,
+        "revocacao": 0.7962,
+        "f1": 0.7815
+      },
+      "chikungunya": {
+        "precisao": 0.6837,
+        "revocacao": 0.646,
+        "f1": 0.6643
+      }
+    },
+    "observacao": "medido uma unica vez sobre registros jamais usados em treino ou selecao."
+  },
+  "limitacoes_a_exibir": [
+    "Apoio a decisao. Nao e diagnostico e nao substitui avaliacao medica.",
+    "Deixa passar 42% dos casos de Chikungunya no limiar padrao.",
+    "A adequacao clinica das explicacoes nao foi avaliada por profissional de saude.",
+    "Dados retrospectivos de notificacao, sem validacao prospectiva em servico."
+  ]
+}

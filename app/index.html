@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triagem de arboviroses</title>
+<meta name="description" content="Instrumento de pesquisa que classifica casos suspeitos entre dengue e chikungunya e explica a predição. Apoio à decisão, não diagnóstico.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+<header class="cabecalho">
+  <span class="cabecalho__titulo">Triagem de arboviroses · dengue e chikungunya</span>
+  <nav class="cabecalho__nav">
+    <a href="#sobre">sobre</a>
+    <a href="#equipe">equipe</a>
+  </nav>
+</header>
+
+<main class="principal">
+  <p class="principal__intro">
+    Marque os sinais e sintomas do caso. O modelo devolve a classificação
+    e explica em que se apoiou.
+  </p>
+
+  <div class="layout">
+    <section class="ficha" aria-labelledby="titulo-ficha">
+      <h1 id="titulo-ficha" class="ficha__titulo">Sinais e sintomas</h1>
+      <form id="form-ficha" novalidate>
+
+        <fieldset class="grade">
+          <legend class="sr-only">Sinais e sintomas</legend>
+          <div class="grade__colunas" id="grade-sinais"></div>
+        </fieldset>
+
+        <fieldset class="grade">
+          <legend class="grade__titulo">Comorbidades</legend>
+          <div class="grade__colunas" id="grade-comorbidades"></div>
+        </fieldset>
+
+        <fieldset class="dados-caso">
+          <legend class="grade__titulo">Dados do caso</legend>
+          <div class="dados-caso__linha">
+            <label class="campo">
+              <span class="campo__rotulo">Idade</span>
+              <input type="number" id="idade" name="idade" min="0" max="120" required inputmode="numeric">
+            </label>
+            <label class="campo">
+              <span class="campo__rotulo">Sexo</span>
+              <select id="sexo" name="sexo" required>
+                <option value="">—</option>
+                <option value="M">Masculino</option>
+                <option value="F">Feminino</option>
+                <option value="I">Ignorado</option>
+              </select>
+            </label>
+            <label class="campo">
+              <span class="campo__rotulo">Gestação</span>
+              <select id="gestacao" name="gestacao" required>
+                <option value="">—</option>
+                <option value="1">1º trimestre</option>
+                <option value="2">2º trimestre</option>
+                <option value="3">3º trimestre</option>
+                <option value="4">Idade gestacional ignorada</option>
+                <option value="5">Não gestante</option>
+                <option value="6">Não se aplica</option>
+                <option value="9">Ignorado</option>
+              </select>
+            </label>
+            <label class="campo campo--largo">
+              <span class="campo__rotulo">Mês do 1º sintoma</span>
+              <select id="mes_sintoma" name="mes_sintoma" required>
+                <option value="">—</option>
+                <option value="1">Janeiro</option>
+                <option value="2">Fevereiro</option>
+                <option value="3">Março</option>
+                <option value="4">Abril</option>
+                <option value="5">Maio</option>
+                <option value="6">Junho</option>
+                <option value="7">Julho</option>
+                <option value="8">Agosto</option>
+                <option value="9">Setembro</option>
+                <option value="10">Outubro</option>
+                <option value="11">Novembro</option>
+                <option value="12">Dezembro</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
+
+        <button type="submit" class="botao-principal" id="botao-analisar">Analisar o caso</button>
+        <p class="ficha__privacidade">Nada do que você digitar é armazenado.</p>
+      </form>
+    </section>
+
+    <section class="resultado" id="resultado" aria-live="polite" aria-labelledby="titulo-resultado">
+      <h2 id="titulo-resultado" class="resultado__titulo">Resultado</h2>
+
+      <div class="resultado__estado-vazio" id="estado-vazio">
+        <p>Preencha a ficha ao lado e analise o caso. Nada do que você digitar é armazenado.</p>
+      </div>
+
+      <div class="resultado__conteudo" id="resultado-conteudo" hidden>
+        <div class="barra-probabilidade" id="bloco-barra">
+          <div class="barra-probabilidade__trilho">
+            <div class="barra-probabilidade__preenchimento" id="barra-preenchimento"></div>
+          </div>
+          <p class="barra-probabilidade__legenda" id="barra-legenda"></p>
+        </div>
+
+        <div class="aviso-incerto" id="aviso-incerto" hidden>
+          As duas doenças estão praticamente empatadas neste caso. A
+          classificação não deve orientar conduta sozinha.
+        </div>
+
+        <div class="atribuicoes" id="bloco-atribuicoes">
+          <h3 class="atribuicoes__titulo">O que pesou</h3>
+          <ul class="atribuicoes__lista" id="lista-atribuicoes"></ul>
+        </div>
+
+        <div class="explicacao" id="bloco-explicacao">
+          <p class="explicacao__texto" id="texto-explicacao"></p>
+          <p class="explicacao__origem" id="explicacao-origem" hidden>
+            A explicação em linguagem natural está indisponível no momento.
+            A classificação e os fatores acima continuam válidos.
+          </p>
+        </div>
+      </div>
+
+      <div class="resultado__carregando" id="carregando" hidden>
+        <p>Classificando e redigindo a explicação</p>
+      </div>
+
+      <div class="resultado__erro" id="bloco-erro" hidden>
+        <p id="texto-erro"></p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="aviso">
+  <strong>AVISO</strong>
+  Apoio à decisão. Não é diagnóstico e não substitui a avaliação médica.
+  Acerta 74% dos casos e deixa passar 42% das chikungunyas.
+</footer>
+
+<section class="rodape" id="sobre">
+  <div class="rodape__coluna">
+    <h2 class="rodape__titulo">Sobre o trabalho</h2>
+    <p>
+      Este instrumento classifica casos suspeitos de arbovirose entre
+      dengue e chikungunya, a partir de 21 sinais e sintomas clínicos e
+      quatro dados sociodemográficos. O modelo é um XGBoost com 100
+      estimadores, treinado sobre 3.351.895 registros do SINAN, com
+      partição estratificada de 80/20. No teste reservado, obteve
+      acurácia de 0,7392 e Macro-F1 de 0,7186, com limiar calibrado em
+      0,56 (Macro-F1 0,7229).
+    </p>
+    <p>
+      A cada classificação, o sistema explica sua decisão com base nos
+      valores de SHAP do modelo: primeiro de forma textual fixa, depois,
+      quando disponível, redigida pelo modelo de linguagem de pesos
+      abertos <code>openai/gpt-oss-120b</code>, via GroqCloud. Em uma
+      auditoria de 60 explicações geradas, 58 foram aprovadas pelos
+      critérios automáticos de fidelidade ao modelo, e em avaliação
+      humana a explicação gerada foi preferida em 16 de 20 casos.
+    </p>
+    <p>
+      É um protótipo de pesquisa, não um produto em operação. Os sinais
+      clínicos respondem por entre 78,75% e 93,57% da importância do
+      modelo, conforme a métrica usada para medi-la.
+    </p>
+  </div>
+  <div class="rodape__coluna">
+    <h2 class="rodape__titulo">O que o sistema não faz</h2>
+    <ul class="rodape__lista">
+      <li>Não faz diagnóstico. A classificação é um apoio à decisão, não uma conclusão clínica.</li>
+      <li>A adequação clínica das explicações geradas não foi avaliada por profissional de saúde.</li>
+      <li>O modelo deixa passar 42% dos casos reais de chikungunya (revocação de 0,5786 nessa classe).</li>
+      <li>Os dados são retrospectivos, vindos de notificação compulsória ao SINAN, sem validação prospectiva em serviço.</li>
+      <li>Não distingue dengue ou chikungunya de outras arboviroses ou doenças febris agudas fora dessas duas classes.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="rodape rodape--equipe" id="equipe">
+  <h2 class="rodape__titulo">Equipe</h2>
+  <p>
+    <strong>João Victor Costa Andrade</strong> — autor, Trabalho de Conclusão de Curso.
+  </p>
+  <p>
+    <strong>[Nome do orientador]</strong> — orientação, [instituição].
+  </p>
+</section>
+
+<script src="js/app.js"></script>
+</body>
+</html>
