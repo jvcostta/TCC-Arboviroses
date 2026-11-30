@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Triagem de arboviroses</title>
-<meta name="description" content="Instrumento de pesquisa que classifica casos suspeitos entre dengue e chikungunya e explica a predição. Apoio à decisão, não diagnóstico.">
+<title>Triagem de Arboviroses</title>
+<meta name="description" content="Instrumento de pesquisa que classifica casos suspeitos entre dengue e chikungunya a partir de sinais e sintomas, e explica a predição. Apoio à decisão, não diagnóstico.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
@@ -13,189 +13,255 @@
 <body>
 
 <header class="cabecalho">
-  <span class="cabecalho__titulo">Triagem de arboviroses · dengue e chikungunya</span>
-  <nav class="cabecalho__nav">
-    <a href="#sobre">sobre</a>
-    <a href="#equipe">equipe</a>
+  <a class="cabecalho__marca" href="/">
+    <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-bug"></use></svg>
+    Triagem de Arboviroses
+  </a>
+  <nav class="cabecalho__nav" aria-label="Principal">
+    <a href="/" aria-current="page">Início</a>
+    <a href="/equipe">Equipe</a>
+    <a href="/testar" class="cabecalho__cta">Testar o modelo</a>
   </nav>
 </header>
 
-<main class="principal">
-  <p class="principal__intro">
-    Marque os sinais e sintomas do caso. O modelo devolve a classificação
-    e explica em que se apoiou.
-  </p>
+<main class="inicio">
 
-  <div class="layout">
-    <section class="ficha" aria-labelledby="titulo-ficha">
-      <h1 id="titulo-ficha" class="ficha__titulo">Sinais e sintomas</h1>
-      <form id="form-ficha" novalidate>
+  <section class="hero">
+    <svg class="hero__icone icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-bug"></use></svg>
+    <div class="hero__texto">
+      <h1 class="hero__titulo">Triagem entre dengue e chikungunya</h1>
+      <p class="hero__subtitulo">
+        Instrumento de pesquisa que recebe os sinais e sintomas de um caso
+        suspeito de arbovirose, devolve a classificação de um modelo
+        estatístico e explica, em texto corrido, por que chegou ali.
+        Apoio à decisão — não é diagnóstico e não substitui avaliação médica.
+      </p>
+      <a class="botao-principal" href="/testar">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-stethoscope"></use></svg>
+        Testar o modelo
+      </a>
+    </div>
+  </section>
 
-        <fieldset class="grade">
-          <legend class="sr-only">Sinais e sintomas</legend>
-          <div class="grade__colunas" id="grade-sinais"></div>
-        </fieldset>
-
-        <fieldset class="grade">
-          <legend class="grade__titulo">Comorbidades</legend>
-          <div class="grade__colunas" id="grade-comorbidades"></div>
-        </fieldset>
-
-        <fieldset class="dados-caso">
-          <legend class="grade__titulo">Dados do caso</legend>
-          <div class="dados-caso__linha">
-            <label class="campo">
-              <span class="campo__rotulo">Idade</span>
-              <input type="number" id="idade" name="idade" min="0" max="120" required inputmode="numeric">
-            </label>
-            <label class="campo">
-              <span class="campo__rotulo">Sexo</span>
-              <select id="sexo" name="sexo" required>
-                <option value="">—</option>
-                <option value="M">Masculino</option>
-                <option value="F">Feminino</option>
-                <option value="I">Ignorado</option>
-              </select>
-            </label>
-            <label class="campo">
-              <span class="campo__rotulo">Gestação</span>
-              <select id="gestacao" name="gestacao" required>
-                <option value="">—</option>
-                <option value="1">1º trimestre</option>
-                <option value="2">2º trimestre</option>
-                <option value="3">3º trimestre</option>
-                <option value="4">Idade gestacional ignorada</option>
-                <option value="5">Não gestante</option>
-                <option value="6">Não se aplica</option>
-                <option value="9">Ignorado</option>
-              </select>
-            </label>
-            <label class="campo campo--largo">
-              <span class="campo__rotulo">Mês do 1º sintoma</span>
-              <select id="mes_sintoma" name="mes_sintoma" required>
-                <option value="">—</option>
-                <option value="1">Janeiro</option>
-                <option value="2">Fevereiro</option>
-                <option value="3">Março</option>
-                <option value="4">Abril</option>
-                <option value="5">Maio</option>
-                <option value="6">Junho</option>
-                <option value="7">Julho</option>
-                <option value="8">Agosto</option>
-                <option value="9">Setembro</option>
-                <option value="10">Outubro</option>
-                <option value="11">Novembro</option>
-                <option value="12">Dezembro</option>
-              </select>
-            </label>
-          </div>
-        </fieldset>
-
-        <button type="submit" class="botao-principal" id="botao-analisar">Analisar o caso</button>
-        <p class="ficha__privacidade">Nada do que você digitar é armazenado.</p>
-      </form>
-    </section>
-
-    <section class="resultado" id="resultado" aria-live="polite" aria-labelledby="titulo-resultado">
-      <h2 id="titulo-resultado" class="resultado__titulo">Resultado</h2>
-
-      <div class="resultado__estado-vazio" id="estado-vazio">
-        <p>Preencha a ficha ao lado e analise o caso. Nada do que você digitar é armazenado.</p>
-      </div>
-
-      <div class="resultado__conteudo" id="resultado-conteudo" hidden>
-        <div class="barra-probabilidade" id="bloco-barra">
-          <div class="barra-probabilidade__trilho">
-            <div class="barra-probabilidade__preenchimento" id="barra-preenchimento"></div>
-          </div>
-          <p class="barra-probabilidade__legenda" id="barra-legenda"></p>
-        </div>
-
-        <div class="aviso-incerto" id="aviso-incerto" hidden>
-          As duas doenças estão praticamente empatadas neste caso. A
-          classificação não deve orientar conduta sozinha.
-        </div>
-
-        <div class="atribuicoes" id="bloco-atribuicoes">
-          <h3 class="atribuicoes__titulo">O que pesou</h3>
-          <ul class="atribuicoes__lista" id="lista-atribuicoes"></ul>
-        </div>
-
-        <div class="explicacao" id="bloco-explicacao">
-          <p class="explicacao__texto" id="texto-explicacao"></p>
-          <p class="explicacao__origem" id="explicacao-origem" hidden>
-            A explicação em linguagem natural está indisponível no momento.
-            A classificação e os fatores acima continuam válidos.
-          </p>
-        </div>
-      </div>
-
-      <div class="resultado__carregando" id="carregando" hidden>
-        <p>Classificando e redigindo a explicação</p>
-      </div>
-
-      <div class="resultado__erro" id="bloco-erro" hidden>
-        <p id="texto-erro"></p>
-      </div>
-    </section>
-  </div>
-</main>
-
-<footer class="aviso">
-  <strong>AVISO</strong>
-  Apoio à decisão. Não é diagnóstico e não substitui a avaliação médica.
-  Acerta 74% dos casos e deixa passar 42% das chikungunyas.
-</footer>
-
-<section class="rodape" id="sobre">
-  <div class="rodape__coluna">
-    <h2 class="rodape__titulo">Sobre o trabalho</h2>
+  <section class="secao" aria-labelledby="titulo-o-que-e">
+    <h2 id="titulo-o-que-e" class="secao__titulo">O que é</h2>
     <p>
       Este instrumento classifica casos suspeitos de arbovirose entre
       dengue e chikungunya, a partir de 21 sinais e sintomas clínicos e
-      quatro dados sociodemográficos. O modelo é um XGBoost com 100
-      estimadores, treinado sobre 3.351.895 registros do SINAN, com
-      partição estratificada de 80/20. No teste reservado, obteve
-      acurácia de 0,7392 e Macro-F1 de 0,7186, com limiar calibrado em
-      0,56 (Macro-F1 0,7229).
+      quatro dados sociodemográficos, e explica cada classificação em
+      texto corrido. É um protótipo de pesquisa de Trabalho de Conclusão
+      de Curso, não um produto em operação.
     </p>
-    <p>
-      A cada classificação, o sistema explica sua decisão com base nos
-      valores de SHAP do modelo: primeiro de forma textual fixa, depois,
-      quando disponível, redigida pelo modelo de linguagem de pesos
-      abertos <code>openai/gpt-oss-120b</code>, via GroqCloud. Em uma
-      auditoria de 60 explicações geradas, 58 foram aprovadas pelos
-      critérios automáticos de fidelidade ao modelo, e em avaliação
-      humana a explicação gerada foi preferida em 16 de 20 casos.
-    </p>
-    <p>
-      É um protótipo de pesquisa, não um produto em operação. Os sinais
-      clínicos respondem por entre 78,75% e 93,57% da importância do
-      modelo, conforme a métrica usada para medi-la.
-    </p>
-  </div>
-  <div class="rodape__coluna">
-    <h2 class="rodape__titulo">O que o sistema não faz</h2>
-    <ul class="rodape__lista">
-      <li>Não faz diagnóstico. A classificação é um apoio à decisão, não uma conclusão clínica.</li>
-      <li>A adequação clínica das explicações geradas não foi avaliada por profissional de saúde.</li>
-      <li>O modelo deixa passar 42% dos casos reais de chikungunya (revocação de 0,5786 nessa classe).</li>
-      <li>Os dados são retrospectivos, vindos de notificação compulsória ao SINAN, sem validação prospectiva em serviço.</li>
-      <li>Não distingue dengue ou chikungunya de outras arboviroses ou doenças febris agudas fora dessas duas classes.</li>
+
+    <h3 class="pagina-texto__subtitulo" style="margin-top:24px">Como o modelo decide</h3>
+    <ol class="pipeline">
+      <li class="pipeline__etapa">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-clipboard-list"></use></svg>
+        <span class="pipeline__rotulo">Dados</span>
+        <span class="pipeline__desc">SINAN, notificação compulsória</span>
+      </li>
+      <li class="pipeline__etapa">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-flask-conical"></use></svg>
+        <span class="pipeline__rotulo">Preparação</span>
+        <span class="pipeline__desc">9.822.671 registros reduzidos a 3.351.895, em 25 variáveis</span>
+      </li>
+      <li class="pipeline__etapa">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-brain-circuit"></use></svg>
+        <span class="pipeline__rotulo">Modelo</span>
+        <span class="pipeline__desc">XGBoost, 100 estimadores</span>
+      </li>
+      <li class="pipeline__etapa">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-chart-bar"></use></svg>
+        <span class="pipeline__rotulo">Atribuição</span>
+        <span class="pipeline__desc">SHAP, por caso</span>
+      </li>
+      <li class="pipeline__etapa">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-activity"></use></svg>
+        <span class="pipeline__rotulo">Redação</span>
+        <span class="pipeline__desc"><code>gpt-oss-120b</code>, via GroqCloud</span>
+      </li>
+    </ol>
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-dados">
+    <h2 id="titulo-dados" class="secao__titulo">Os dados</h2>
+    <div class="cartoes">
+      <div class="cartao">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-building-2"></use></svg>
+        <span class="cartao__rotulo">Base</span>
+        <span class="cartao__valor">SINAN</span>
+        <span class="cartao__nota">Dados Abertos do Ministério da Saúde</span>
+      </div>
+      <div class="cartao">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-clipboard-list"></use></svg>
+        <span class="cartao__rotulo">Registros na união inicial</span>
+        <span class="cartao__valor">9.822.671</span>
+        <span class="cartao__nota">em 124 colunas</span>
+      </div>
+      <div class="cartao">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-flask-conical"></use></svg>
+        <span class="cartao__rotulo">Conjunto final</span>
+        <span class="cartao__valor">3.351.895</span>
+        <span class="cartao__nota">em 25 variáveis</span>
+      </div>
+      <div class="cartao">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-chart-column"></use></svg>
+        <span class="cartao__rotulo">Partição treino/teste</span>
+        <span class="cartao__valor">80 / 20</span>
+        <span class="cartao__nota">2.681.516 treino · 670.379 teste, estratificada</span>
+      </div>
+    </div>
+
+    <div class="grafico-bloco" style="margin-top:24px">
+      <div class="grafico-barra__linha">
+        <span class="grafico-barra__rotulo">
+          <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-droplet"></use></svg>
+          Dengue
+        </span>
+        <div class="grafico-barra__trilho">
+          <div class="grafico-barra__preenchimento" style="width:59.5%; background:var(--dengue)"></div>
+        </div>
+        <span class="grafico-barra__valor">59,5%</span>
+      </div>
+      <div class="grafico-barra__linha">
+        <span class="grafico-barra__rotulo">
+          <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-droplet"></use></svg>
+          Chikungunya
+        </span>
+        <div class="grafico-barra__trilho">
+          <div class="grafico-barra__preenchimento" style="width:40.5%; background:var(--chik)"></div>
+        </div>
+        <span class="grafico-barra__valor">40,5%</span>
+      </div>
+      <p class="grafico-legenda">Distribuição das classes no conjunto final de 3.351.895 registros.</p>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-resultados">
+    <h2 id="titulo-resultados" class="secao__titulo">Resultados medidos</h2>
+
+    <div class="grafico-bloco">
+      <div class="grafico-barra__linha">
+        <span class="grafico-barra__rotulo">
+          <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-circle-check"></use></svg>
+          Acurácia
+        </span>
+        <div class="grafico-barra__trilho">
+          <div class="grafico-barra__preenchimento" style="width:73.92%; background:var(--tinta)"></div>
+        </div>
+        <span class="grafico-barra__valor">73,92%</span>
+      </div>
+      <div class="grafico-barra__linha">
+        <span class="grafico-barra__rotulo">
+          <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-chart-bar"></use></svg>
+          Macro-F1
+        </span>
+        <div class="grafico-barra__trilho">
+          <div class="grafico-barra__preenchimento" style="width:71.86%; background:var(--tinta)"></div>
+        </div>
+        <span class="grafico-barra__valor">71,86%</span>
+      </div>
+      <p class="grafico-legenda">Medidas uma única vez sobre o teste reservado de 670.379 registros, no limiar padrão de 0,50.</p>
+    </div>
+
+    <div class="grafico-bloco">
+      <div class="grafico-barra__linha">
+        <span class="grafico-barra__rotulo">
+          <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-droplet"></use></svg>
+          Revocação · Dengue
+        </span>
+        <div class="grafico-barra__trilho">
+          <div class="grafico-barra__preenchimento" style="width:84.86%; background:var(--dengue)"></div>
+        </div>
+        <span class="grafico-barra__valor">84,86%</span>
+      </div>
+      <div class="grafico-barra__linha grafico-barra__linha--destaque">
+        <span class="grafico-barra__rotulo">
+          <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-triangle-alert"></use></svg>
+          Revocação · Chikungunya
+        </span>
+        <div class="grafico-barra__trilho">
+          <div class="grafico-barra__preenchimento" style="width:57.86%; background:var(--chik)"></div>
+        </div>
+        <span class="grafico-barra__valor">57,86%</span>
+      </div>
+      <p class="grafico-legenda">
+        O modelo identifica corretamente 84,86% dos casos de dengue, mas só
+        57,86% dos casos de chikungunya — <strong>deixa passar 42% deles</strong>.
+        Com o limiar calibrado em 0,56 (em vez do padrão 0,50), a
+        revocação de chikungunya sobe para 64,60% e o Macro-F1 para
+        72,29%, mas o número que a interface usa como referência honesta
+        é o do limiar padrão, mostrado acima.
+      </p>
+    </div>
+
+    <div class="grafico-bloco">
+      <span class="grafico-barra__rotulo">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-chart-bar"></use></svg>
+        Participação dos sinais clínicos na decisão do modelo
+      </span>
+      <div class="grafico-faixa__trilho">
+        <div class="grafico-faixa__preenchimento" style="left:78.75%; width:14.82%"></div>
+      </div>
+      <p class="grafico-legenda">Entre 78,75% e 93,57% da importância do modelo, conforme a métrica usada para medi-la.</p>
+    </div>
+
+    <div class="cartoes" style="margin-top:8px">
+      <div class="cartao">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-shield-check"></use></svg>
+        <span class="cartao__rotulo">Explicações auditadas</span>
+        <span class="cartao__valor">58 de 60</span>
+        <span class="cartao__nota">aprovadas nos critérios automáticos de fidelidade ao modelo</span>
+      </div>
+      <div class="cartao">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-users-round"></use></svg>
+        <span class="cartao__rotulo">Preferência humana</span>
+        <span class="cartao__valor">16 de 20</span>
+        <span class="cartao__nota">casos em que avaliadores preferiram a explicação gerada</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-nao-faz">
+    <h2 id="titulo-nao-faz" class="secao__titulo">O que o sistema não faz</h2>
+    <ul class="lista-limitacoes">
+      <li>
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-triangle-alert"></use></svg>
+        <span>Não faz diagnóstico. A classificação é um apoio à decisão, não uma conclusão clínica.</span>
+      </li>
+      <li>
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-triangle-alert"></use></svg>
+        <span>A adequação clínica das explicações geradas não foi avaliada por profissional de saúde.</span>
+      </li>
+      <li>
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-triangle-alert"></use></svg>
+        <span>O modelo deixa passar 42% dos casos reais de chikungunya no limiar padrão (revocação de 57,86%).</span>
+      </li>
+      <li>
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-triangle-alert"></use></svg>
+        <span>Os dados são retrospectivos, vindos de notificação compulsória ao SINAN, sem validação prospectiva em serviço.</span>
+      </li>
+      <li>
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-triangle-alert"></use></svg>
+        <span>Não distingue dengue ou chikungunya de outras arboviroses ou doenças febris agudas fora dessas duas classes.</span>
+      </li>
     </ul>
-  </div>
-</section>
+    <div class="cta-final">
+      <a class="botao-principal" href="/testar">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-stethoscope"></use></svg>
+        Testar o modelo com um caso
+      </a>
+    </div>
+  </section>
 
-<section class="rodape rodape--equipe" id="equipe">
-  <h2 class="rodape__titulo">Equipe</h2>
-  <p>
-    <strong>João Victor Costa Andrade</strong> — autor, Trabalho de Conclusão de Curso.
-  </p>
-  <p>
-    <strong>[Nome do orientador]</strong> — orientação, [instituição].
-  </p>
-</section>
+</main>
 
-<script src="js/app.js"></script>
+<footer class="aviso">
+  <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-triangle-alert"></use></svg>
+  <span><strong>AVISO</strong>
+  Apoio à decisão. Não é diagnóstico e não substitui a avaliação médica.
+  Acerta 74% dos casos e deixa passar 42% das chikungunyas.</span>
+</footer>
+
 </body>
 </html>

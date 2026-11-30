@@ -12,11 +12,19 @@ para fins de pesquisa e avaliação acadêmica.
 ## Estrutura
 
 ```
-/app          frontend estático (HTML/CSS/JS, sem framework)
+/app          frontend estático (HTML/CSS/JS, sem framework), três páginas:
+                index.html   Início   (/)       — o projeto, os dados, os resultados em gráfico
+                testar.html  Testar   (/testar) — o instrumento: ficha, carregamento, resultado
+                equipe.html  Equipe   (/equipe) — autor e orientador
+              /app/assets/icons-sprite.svg — ícones Lucide (ISC), self-hosted
 /api          backend FastAPI
 /modelo       modelo_xgboost.json, FEATURES.json  (fornecidos à parte — ver modelo/README.md)
 Dockerfile
 ```
+
+As URLs limpas (`/`, `/equipe`, `/testar`) são servidas pelo próprio
+FastAPI (`api/main.py`); `css/`, `js/` e `assets/` são montados como
+arquivos estáticos.
 
 ## Pré-requisitos que faltam neste repositório
 
@@ -92,11 +100,8 @@ dados. Ver seção 2 e 7.8 do briefing.
 
 ## Pendências conhecidas antes da defesa
 
-- `app/index.html`: o nome do orientador e a instituição estão como
-  placeholder na seção "Equipe" — preencha antes de publicar.
-- `api/modelo.py`: confirme o código usado para `CS_SEXO` quando
-  `sexo: "I"` (ignorado) contra o conjunto de treino real (comentário
-  `TODO` no arquivo).
+- `app/equipe.html`: o nome do orientador e a instituição estão como
+  placeholder — preencha antes de publicar.
 - Adicione o widget do Cloudflare Turnstile no frontend se for ativar
   `TURNSTILE_SECRET_KEY` em produção (o backend já valida o token;
   falta o widget no HTML/JS).

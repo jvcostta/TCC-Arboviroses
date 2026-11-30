@@ -2,26 +2,30 @@
   "use strict";
 
   const SINAIS = [
-    ["FEBRE", "febre"], ["CEFALEIA", "cefaleia"], ["VOMITO", "vômito"],
-    ["DOR_COSTAS", "dor nas costas"], ["CONJUNTVIT", "conjuntivite"],
-    ["ARTRITE", "artrite"], ["LEUCOPENIA", "leucopenia"],
-    ["MIALGIA", "mialgia"], ["EXANTEMA", "exantema"], ["NAUSEA", "náusea"],
-    ["DOR_RETRO", "dor retro-orbital"], ["ARTRALGIA", "artralgia"],
-    ["PETEQUIA_N", "petéquias"], ["LACO", "prova do laço"],
+    ["FEBRE", "febre", "thermometer"], ["CEFALEIA", "cefaleia", "brain"],
+    ["VOMITO", "vômito", "droplet"], ["DOR_COSTAS", "dor nas costas", "bone"],
+    ["CONJUNTVIT", "conjuntivite", "scan-eye"], ["ARTRITE", "artrite", "bone"],
+    ["LEUCOPENIA", "leucopenia", "test-tube"], ["MIALGIA", "mialgia", "zap"],
+    ["EXANTEMA", "exantema", "waves"], ["NAUSEA", "náusea", "frown"],
+    ["DOR_RETRO", "dor retro-orbital", "eye"], ["ARTRALGIA", "artralgia", "bone"],
+    ["PETEQUIA_N", "petéquias", "droplets"], ["LACO", "prova do laço", "activity"],
   ];
 
   const COMORBIDADES = [
-    ["DIABETES", "diabetes"], ["RENAL", "doença renal crônica"],
-    ["HEMATOLOG", "doença hematológica"], ["ACIDO_PEPT", "doença ácido-péptica"],
-    ["HIPERTENSA", "hipertensão"], ["AUTO_IMUNE", "doença autoimune"],
-    ["HEPATOPAT", "hepatopatia"],
+    ["DIABETES", "diabetes", "droplet"], ["RENAL", "doença renal crônica", "waves"],
+    ["HEMATOLOG", "doença hematológica", "droplets"],
+    ["ACIDO_PEPT", "doença ácido-péptica", "flask-round"],
+    ["HIPERTENSA", "hipertensão", "heart-pulse"],
+    ["AUTO_IMUNE", "doença autoimune", "shield-alert"],
+    ["HEPATOPAT", "hepatopatia", "flask-conical"],
   ];
 
   function montaGrade(container, itens) {
     const el = document.getElementById(container);
-    el.innerHTML = itens.map(([chave, rotulo]) => `
+    el.innerHTML = itens.map(([chave, rotulo, icone]) => `
       <label class="item-sinal">
         <input type="checkbox" name="${chave}" value="1">
+        <svg class="icone" aria-hidden="true"><use href="assets/icons-sprite.svg#icon-${icone}"></use></svg>
         <span>${rotulo}</span>
       </label>`).join("");
   }
@@ -34,6 +38,7 @@
   const estadoVazio = document.getElementById("estado-vazio");
   const conteudo = document.getElementById("resultado-conteudo");
   const carregando = document.getElementById("carregando");
+  const textoCarregando = document.getElementById("texto-carregando");
   const blocoErro = document.getElementById("bloco-erro");
   const textoErro = document.getElementById("texto-erro");
 
@@ -43,6 +48,7 @@
   const listaAtribuicoes = document.getElementById("lista-atribuicoes");
   const textoExplicacao = document.getElementById("texto-explicacao");
   const explicacaoOrigem = document.getElementById("explicacao-origem");
+  const verificacaoSelo = document.getElementById("verificacao-selo");
 
   function mostraSomente(id) {
     for (const e of [estadoVazio, conteudo, carregando, blocoErro]) {
@@ -57,6 +63,30 @@
       sinais[chave] = input.checked ? 1 : 0;
     }
     return sinais;
+  }
+
+  // Tela de carregamento (briefing 4.5): passos narram o que o backend
+  // está fazendo de fato (classificação, SHAP, redação), mas nunca
+  // atrasam a resposta real — se ela chegar antes, a sequência é cortada.
+  const PASSOS_CARREGAMENTO = [
+    "Classificando o caso…",
+    "Calculando os fatores que mais pesaram (SHAP)…",
+    "Redigindo a explicação…",
+  ];
+
+  function iniciaSequenciaCarregamento() {
+    const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduzido) {
+      textoCarregando.textContent = "Classificando e redigindo a explicação";
+      return () => {};
+    }
+    let i = 0;
+    textoCarregando.textContent = PASSOS_CARREGAMENTO[0];
+    const id = setInterval(() => {
+      i = (i + 1) % PASSOS_CARREGAMENTO.length;
+      textoCarregando.textContent = PASSOS_CARREGAMENTO[i];
+    }, 700);
+    return () => clearInterval(id);
   }
 
   async function enviar(pedido) {
@@ -95,6 +125,7 @@
 
     textoExplicacao.textContent = r.explicacao;
     explicacaoOrigem.hidden = r.origem_explicacao !== "referencia";
+    verificacaoSelo.hidden = !(r.verificacao && r.verificacao.aprovada);
 
     mostraSomente("resultado-conteudo");
   }
@@ -119,11 +150,14 @@
 
     botao.disabled = true;
     mostraSomente("carregando");
+    const paraSequencia = iniciaSequenciaCarregamento();
 
     try {
       const resultado = await enviar(pedido);
+      paraSequencia();
       renderizaResultado(resultado);
     } catch (e) {
+      paraSequencia();
       let msg = "Não foi possível concluir a análise. Tente novamente.";
       if (e.status === 429) {
         msg = e.detail || "Você atingiu o limite de análises. Tente novamente mais tarde.";

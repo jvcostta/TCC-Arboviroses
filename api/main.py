@@ -8,7 +8,7 @@ import os
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config
@@ -165,6 +165,27 @@ async def _processa(pedido: PedidoAnalise) -> dict:
     }
 
 
-# arquivos estáticos do frontend, servidos pelo mesmo processo
+# frontend: três páginas em URLs limpas, mais os arquivos estáticos que
+# elas referenciam (css/js/assets). O site é estático; estas rotas só
+# servem o arquivo certo, sem template nem estado no servidor.
 _DIR_FRONTEND = os.path.join(config.BASE_DIR, "app")
-app.mount("/", StaticFiles(directory=_DIR_FRONTEND, html=True), name="frontend")
+
+
+@app.get("/", include_in_schema=False)
+async def pagina_inicio():
+    return FileResponse(os.path.join(_DIR_FRONTEND, "index.html"))
+
+
+@app.get("/equipe", include_in_schema=False)
+async def pagina_equipe():
+    return FileResponse(os.path.join(_DIR_FRONTEND, "equipe.html"))
+
+
+@app.get("/testar", include_in_schema=False)
+async def pagina_testar():
+    return FileResponse(os.path.join(_DIR_FRONTEND, "testar.html"))
+
+
+app.mount("/css", StaticFiles(directory=os.path.join(_DIR_FRONTEND, "css")), name="css")
+app.mount("/js", StaticFiles(directory=os.path.join(_DIR_FRONTEND, "js")), name="js")
+app.mount("/assets", StaticFiles(directory=os.path.join(_DIR_FRONTEND, "assets")), name="assets")
