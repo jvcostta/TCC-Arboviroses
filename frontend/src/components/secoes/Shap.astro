@@ -1,0 +1,91 @@
+---
+import Termo from '../Termo.astro';
+import Figura from '../charts/Figura.astro';
+import Ranking from '../charts/Ranking.astro';
+import { importancia, shapRestantes, shapDirecoes, natureza, origem } from '../../data/resultados';
+import { pct } from '../../lib/formato';
+
+const cor = { C: 'chik', D: 'dengue', V: 'neutro' } as const;
+const itens = importancia.map((v) => ({
+  rotulo: v.nome,
+  nota: v.dir === 'V' ? 'não clínica' : undefined,
+  cor: cor[v.dir],
+  valores: { shap: v.shap, ganho: v.ganho },
+}));
+const modos = [
+  { id: 'shap', rotulo: 'Contribuição SHAP', formato: 'pct2' as const, max: 100 },
+  { id: 'ganho', rotulo: 'Ganho no XGBoost', formato: 'pct2' as const, max: 100 },
+];
+const linhasNatureza = [
+  { rotulo: 'Por ganho', d: natureza.ganho },
+  { rotulo: 'Por SHAP', d: natureza.shap },
+];
+---
+<section class="sec" id="explicabilidade" aria-labelledby="h-shap">
+  <div class="wrap">
+    <h2 id="h-shap">O que o modelo olha para decidir</h2>
+    <p class="prose">
+      O <Termo t="shap">SHAP</Termo> mede quanto cada variável empurrou cada previsão para uma das doenças. Calculado sobre 50.000
+      casos do teste, ele mostra um modelo que se apoia sobretudo em sinais clínicos, em direções que
+      coincidem com a prevalência observada nos dados: {shapDirecoes} variáveis.
+    </p>
+
+    <Figura class="bloco" titulo="Importância das variáveis" descricao="Troque a medida e veja as posições mudarem. Sinais raros sobem no ganho; idade, sexo e gestação sobem no SHAP, por cobrirem todos os casos." origem={`SHAP: ${origem.shapTeste}. Ganho: ${origem.modelo}`}>
+      <div class="legenda">
+        <span>Quando presente, indica:</span>
+        <span class="chave"><i class="marca chik"></i>Chikungunya</span>
+        <span class="chave"><i class="marca dengue"></i>Dengue</span>
+        <span class="chave"><i class="marca neutro"></i>Varia com o valor</span>
+      </div>
+      <Ranking id="shap" itens={itens} modos={modos} rotuloControle="Medida" />
+      <Fragment slot="legenda">
+        As {importancia.length} variáveis com contribuição SHAP acima de 1%. As {shapRestantes.n} restantes, entre elas as sete
+        comorbidades, somam {pct(shapRestantes.soma)}. Eixo de 0% a 100%.
+      </Fragment>
+    </Figura>
+
+    <div class="divide bloco">
+      <div>
+        <h3>Clínica primeiro</h3>
+        <p class="prose">
+          Sinais clínicos respondem por {pct(natureza.ganho.clinicasTotal)} da importância pelo <Termo t="ganho">ganho</Termo> e por
+          {' '}{pct(natureza.shap.clinicasTotal)} pelo SHAP, somadas as comorbidades. Em casos individuais, porém, uma
+          variável não clínica pode aparecer entre as de maior peso. Por isso cada fator da explicação vem
+          marcado como clínico ou não clínico.
+        </p>
+      </div>
+      <Figura titulo="Participação por natureza" origem={`Ganho: ${origem.modelo}. SHAP: ${origem.shapTeste}`}>
+        <div class="legenda">
+          <span class="chave"><i class="marca ink"></i>Sinais clínicos</span>
+          <span class="chave"><i class="marca neutro"></i>Comorbidades</span>
+          <span class="chave"><i class="marca claro"></i>Não clínicas</span>
+        </div>
+        {linhasNatureza.map((l) => (
+          <div class="nat">
+            <p class="nat-rot">{l.rotulo}</p>
+            <div class="pilha nat-pilha" aria-hidden="true">
+              <i class="ink" data-css={`--w:${l.d.clinicos}`}></i>
+              <i class="neutro" data-css={`--w:${l.d.comorbidades}`}></i>
+              <i class="claro" data-css={`--w:${l.d.naoClinicas}`}></i>
+            </div>
+            <p class="nat-v num">
+              <span>Sinais clínicos <b>{pct(l.d.clinicos)}</b></span>
+              <span>Comorbidades <b>{pct(l.d.comorbidades)}</b></span>
+              <span>Não clínicas <b>{pct(l.d.naoClinicas)}</b></span>
+            </p>
+          </div>
+        ))}
+        <Fragment slot="legenda">Barras de 0% a 100%.</Fragment>
+      </Figura>
+    </div>
+  </div>
+</section>
+
+<style>
+  .divide h3 { font-size: var(--fs-h3); margin: 0 0 14px; }
+  .nat + .nat { margin-top: 24px; }
+  .nat-rot { margin: 0 0 8px; font-weight: 600; }
+  .nat-pilha { height: 30px; }
+  .nat-v { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--muted); }
+  .nat-v b { color: var(--ink); }
+</style>

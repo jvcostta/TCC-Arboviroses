@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dengue ou chikungunya? Triagem de arboviroses com IA explicável</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F1EEF7; --bg2:#E5E0F0; --card:#FBFAFE; --ink:#1A1733; --muted:#55516F; --line:#CEC7DE;
+  --dengue:#C3342A; --chik:#0A7672; --incerto:#9A6110; --neutral:#5E5888;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#121129; --bg2:#1D1B3F; --card:#1A1937; --ink:#ECE9FA; --muted:#A9A4C8; --line:#36325F;
+    --dengue:#FF6F62; --chik:#43D1C5; --incerto:#F0B23E; --neutral:#9A94C8;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121129; --bg2:#1D1B3F; --card:#1A1937; --ink:#ECE9FA; --muted:#A9A4C8; --line:#36325F;
+  --dengue:#FF6F62; --chik:#43D1C5; --incerto:#F0B23E; --neutral:#9A94C8;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px))}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.num{font-variant-numeric:tabular-nums lining-nums}
+a{color:inherit}
+:focus-visible{outline:2.5px solid var(--ink);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,56px)}
+.prose{font-family:"Newsreader",Georgia,"Times New Roman",serif;font-size:clamp(18px,1.6vw,21px);line-height:1.62;max-width:60ch}
+.muted{color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Cabeçalho */
+.top{position:fixed;top:0;left:0;right:0;z-index:20;padding-top:env(safe-area-inset-top,0px);border-bottom:1px solid transparent;transition:background-color .25s,border-color .25s}
+.top.solid{background:var(--bg);border-bottom-color:var(--line)}
+.top .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;white-space:nowrap;font-size:16px}
+.brand svg{width:26px;height:26px}
+.nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav a{text-decoration:none;padding:10px 12px;border-radius:8px;font-size:15px;white-space:nowrap;color:var(--muted)}
+.nav a:hover{color:var(--ink);background:var(--bg2)}
+.nav a.cta{color:var(--bg);background:var(--ink);font-weight:600}
+
+/* Hero */
+.hero{position:relative;min-height:100svh;display:flex;align-items:stretch;overflow:hidden;isolation:isolate}
+#field{position:absolute;inset:0;width:100%;height:100%;z-index:-1;cursor:crosshair}
+.hero-inner{position:relative;width:100%;max-width:1240px;margin:0 auto;padding:clamp(110px,16vh,170px) clamp(20px,5vw,56px) 40px;display:flex;flex-direction:column;pointer-events:none}
+.hero-inner > *{pointer-events:auto}
+.hero h1{font-size:clamp(52px,9vw,132px);line-height:.92;letter-spacing:-.035em;font-weight:800;margin:0;max-width:9ch}
+.hero h1 span{display:block}
+.hero .lede{margin:28px 0 0;max-width:34ch;font-family:"Newsreader",Georgia,serif;font-size:clamp(20px,2vw,25px);line-height:1.45}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;font:inherit;font-size:16px;font-weight:600;text-decoration:none;cursor:pointer;border:1.5px solid var(--ink);background:transparent;color:var(--ink);transition:background-color .15s,color .15s,transform .1s}
+.btn:hover{background:var(--bg2)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn.primary:hover{background:color-mix(in srgb,var(--ink) 85%,var(--bg))}
+.btn:disabled{opacity:.5;cursor:progress}
+.hero-meta{margin-top:auto;padding-top:56px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;font-size:14px;color:var(--muted)}
+.key{display:inline-flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.dot.d{background:var(--dengue)} .dot.c{background:var(--chik)}
+.hero-hint{margin-left:auto}
+
+/* Seções */
+.sec{padding:clamp(88px,12vw,168px) 0;border-top:1px solid var(--line)}
+.sec h2{font-size:clamp(36px,5.4vw,72px);line-height:1;letter-spacing:-.03em;font-weight:800;margin:0 0 28px;max-width:16ch}
+.sec h3{font-size:clamp(22px,2.2vw,28px);line-height:1.15;letter-spacing:-.015em;margin:0 0 10px;font-weight:700}
+.block{margin-top:clamp(56px,8vw,104px)}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,5vw,80px);align-items:start}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,2.4vw,32px)}
+.fig-head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+.fig-head p{margin:4px 0 0;font-size:15px;color:var(--muted);max-width:52ch}
+.cap{font-size:14px;color:var(--muted);margin:18px 0 0;max-width:72ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--muted)}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--muted);padding:8px 14px;min-height:38px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:600}
+.big{font-size:clamp(44px,6vw,84px);line-height:1;font-weight:800;letter-spacing:-.03em}
+
+/* Gráfico de halteres */
+.db{position:relative}
+.db-axis{position:relative;height:22px;margin-left:var(--lab);font-size:12px;color:var(--muted)}
+.db-axis span{position:absolute;transform:translateX(-50%)}
+.db-row{position:absolute;left:0;right:0;top:0;height:58px;display:grid;grid-template-columns:var(--lab) 1fr;align-items:center;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.db-lab{font-weight:600;font-size:15px;padding-right:12px}
+.db-track{position:relative;height:58px}
+.db-track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line)}
+.db-line{position:absolute;top:calc(50% - 2px);height:4px;border-radius:2px;background:var(--neutral);opacity:.45;left:0;width:0;transition:left 1s cubic-bezier(.2,.7,.2,1),width 1s cubic-bezier(.2,.7,.2,1)}
+.db-dot{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);left:0;transition:left 1s cubic-bezier(.2,.7,.2,1);border:2.5px solid var(--card)}
+.db-dot.d{background:var(--dengue)} .db-dot.c{background:var(--chik)}
+.db-v{position:absolute;font-size:12px;transform:translateX(-50%);left:0;transition:left 1s cubic-bezier(.2,.7,.2,1);white-space:nowrap;font-weight:600}
+.db-v.d{top:2px;color:var(--dengue)} .db-v.c{bottom:2px;color:var(--chik)}
+
+/* Linha do tempo */
+.tl{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,64px)}
+.tl ol{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.tl li button{display:grid;grid-template-columns:36px 1fr;gap:8px;align-items:baseline;width:100%;text-align:left;font:inherit;background:none;border:0;padding:11px 12px 11px 0;color:var(--muted);cursor:pointer;position:relative;min-height:44px}
+.tl li button::before{content:"";position:absolute;left:-7px;top:50%;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--line);transform:translateY(-50%)}
+.tl li button b{font-weight:500;font-size:14px;text-align:right;padding-right:4px}
+.tl li button[aria-current="true"]{color:var(--ink);font-weight:600}
+.tl li button[aria-current="true"]::before{background:var(--ink);border-color:var(--ink)}
+.tl li button:hover{color:var(--ink)}
+.tl-panel{position:sticky;top:96px}
+.tl-panel .big{margin:8px 0 6px}
+.tl-panel .metric-lab{font-size:15px;color:var(--muted)}
+.tl-panel p{margin:22px 0 0}
+
+/* Barras gerais */
+.hbar{display:flex;height:30px;border-radius:6px;overflow:hidden;background:var(--bg2)}
+.hbar > i{display:block;height:100%;width:0;transition:width 1.3s cubic-bezier(.2,.7,.2,1)}
+.in .hbar > i{width:var(--w)}
+.seg-d{background:var(--dengue)} .seg-c{background:var(--chik)}
+.seg-z{background:repeating-linear-gradient(135deg,var(--neutral) 0 3px,transparent 3px 7px);box-shadow:inset 0 0 0 1.5px var(--neutral)}
+.seg-n1{background:var(--ink)} .seg-n2{background:var(--neutral)} .seg-n3{background:color-mix(in srgb,var(--neutral) 40%,var(--bg2))}
+.frow{display:grid;grid-template-columns:minmax(150px,240px) 1fr;gap:8px 20px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.frow:last-child{border-bottom:0}
+.frow .t{font-weight:600;font-size:15px;line-height:1.3}
+.frow .t small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.frow .n{grid-column:2;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 16px}
+.frow .n b{color:var(--ink);font-weight:700;font-size:15px}
+
+/* Funil de colunas */
+.ticks{display:grid;grid-template-columns:repeat(31,1fr);gap:4px;margin:8px 0 18px}
+.tick{aspect-ratio:1/2.2;border-radius:3px;background:var(--ink);transition:opacity .45s,transform .45s,background-color .45s}
+.tick.gone{opacity:.12;transform:scaleY(.35)}
+.tick.now{background:var(--incerto);opacity:1;transform:none}
+.stage-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.stage-ctrl input[type=range]{flex:1;min-width:180px;accent-color:var(--ink);height:32px}
+.stage-out{display:grid;grid-template-columns:auto 1fr;gap:6px 24px;margin-top:20px;align-items:baseline}
+.stage-out .big{grid-row:span 3}
+.stage-out h4{margin:0;font-size:19px}
+.stage-out p{margin:0;font-size:15px;color:var(--muted)}
+.stage-out code{font-size:13px;background:var(--bg2);padding:2px 6px;border-radius:4px;font-family:inherit;font-variant-numeric:tabular-nums}
+
+/* Anos */
+.years{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(8px,1.6vw,20px);align-items:end;height:280px;border-bottom:1.5px solid var(--line)}
+.ycol{display:flex;flex-direction:column-reverse;height:100%;justify-content:flex-start}
+.ycol i{display:block;width:100%;height:0;transition:height 1.2s cubic-bezier(.2,.7,.2,1)}
+.ycol i:first-child{border-radius:0}
+.ycol i:last-child{border-radius:5px 5px 0 0}
+.in .ycol i{height:var(--h)}
+.ylabs{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(8px,1.6vw,20px);margin-top:10px;font-size:12px;color:var(--muted)}
+.ylabs b{display:block;color:var(--ink);font-size:15px}
+.ylabs .d{color:var(--dengue)} .ylabs .c{color:var(--chik)}
+
+/* Zika */
+.cells{display:grid;grid-template-columns:110px 1fr auto;gap:10px 16px;align-items:center}
+.cells .row{display:grid;grid-template-columns:repeat(21,1fr);gap:3px}
+.cells .row i{aspect-ratio:1;border-radius:3px;transform:scale(0);transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
+.in .cells .row i{transform:scale(1)}
+.cells .row.d i{background:var(--dengue)} .cells .row.c i{background:var(--chik)}
+.cells .row.z i{border:1.5px dashed var(--neutral)}
+.cells b{font-size:14px} .cells span{font-size:14px;color:var(--muted);text-align:right}
+
+/* Ranking genérico */
+.rk{position:relative}
+.rk-row{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:var(--lab,170px) 1fr 74px;gap:14px;align-items:center;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.rk-lab{font-size:15px;font-weight:600;line-height:1.15}
+.rk-lab small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.rk-track{height:14px;background:var(--bg2);border-radius:7px;overflow:hidden}
+.rk-track i{display:block;height:100%;width:0;border-radius:7px;transition:width 1s cubic-bezier(.2,.7,.2,1),background-color .4s}
+.rk-val{font-size:15px;font-weight:700;text-align:right}
+
+/* Matriz de confusão */
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px}
+.cm .h{font-size:13px;color:var(--muted);padding:6px 4px;display:flex;align-items:flex-end}
+.cm .rh{writing-mode:horizontal-tb;align-items:center;font-weight:600;color:var(--ink);font-size:14px;padding-right:10px}
+.cell{border-radius:10px;padding:16px;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;border:1.5px solid var(--line);position:relative;overflow:hidden}
+.cell .fill{position:absolute;inset:0;transform:scaleY(0);transform-origin:bottom;transition:transform 1.2s cubic-bezier(.2,.7,.2,1);z-index:0}
+.in .cell .fill{transform:scaleY(var(--s))}
+.cell > *:not(.fill){position:relative;z-index:1}
+.cell .pct{font-size:clamp(26px,3vw,38px);font-weight:800;line-height:1}
+.cell .cnt{font-size:14px}
+.cell.err{border-style:dashed}
+
+/* Limiar */
+.thr svg{width:100%;height:auto;display:block;overflow:visible}
+.thr .axis text{font-size:12px;fill:var(--muted);font-family:inherit}
+.thr .grid line{stroke:var(--line);stroke-width:1}
+.thr .ln{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:stroke-dashoffset 1.6s cubic-bezier(.3,.6,.2,1)}
+.thr-read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.thr-read div{border-top:3px solid var(--line);padding-top:8px}
+.thr-read b{display:block;font-size:clamp(24px,2.6vw,32px);line-height:1.1}
+.thr-read span{font-size:13px;color:var(--muted)}
+.adopted{margin-top:22px;border:1.5px solid var(--ink);border-radius:12px;padding:18px 20px;display:grid;grid-template-columns:auto 1fr;gap:6px 20px;align-items:center}
+.adopted .big{font-size:48px}
+.adopted p{margin:0;font-size:15px}
+
+/* Natureza */
+.nat .hbar{height:38px}
+.nat .hbar > i{display:flex;align-items:center;padding-left:10px;font-size:13px;font-weight:700;color:var(--bg);overflow:hidden;white-space:nowrap}
+.nat .hbar > i.seg-n3{color:var(--ink)}
+
+/* Pipeline */
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;counter-reset:p}
+.pipe li{list-style:none;position:relative;padding:0 18px 0 0}
+.pipe li::after{content:"";position:absolute;top:22px;right:4px;left:52px;height:2px;background:repeating-linear-gradient(90deg,var(--ink) 0 6px,transparent 6px 11px);background-size:22px 2px;animation:flow 1.2s linear infinite}
+.pipe li:last-child::after{display:none}
+@keyframes flow{to{background-position:22px 0}}
+.pipe .n{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font-weight:700;background:var(--card)}
+.pipe h4{margin:14px 0 4px;font-size:16px}
+.pipe p{margin:0;font-size:14px;color:var(--muted)}
+
+/* Critérios */
+.crit{display:grid;grid-template-columns:minmax(130px,220px) 1fr;gap:6px 18px;align-items:center}
+.crit .lab{font-size:15px;font-weight:600;grid-row:span 2}
+.crit .lab small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.cb{display:grid;grid-template-columns:1fr 64px;gap:10px;align-items:center;font-size:14px}
+.cb .t{height:10px;background:var(--bg2);border-radius:5px;overflow:hidden}
+.cb .t i{display:block;height:100%;width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1);border-radius:5px}
+.in .cb .t i{width:var(--w)}
+.cb .t i.ref{background:transparent;box-shadow:inset 0 0 0 2px var(--neutral)}
+.cb .t i.llm{background:var(--ink)}
+.crit .sp{grid-column:1/-1;height:10px}
+
+.pref{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;max-width:420px}
+.pref i{aspect-ratio:1;border-radius:6px;border:2px solid var(--ink);transform:scale(.2);opacity:0;transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .3s}
+.pref i.y{background:var(--ink)}
+.in .pref i{transform:scale(1);opacity:1}
+.ci{position:relative;height:56px;margin-top:22px}
+.ci .ax{position:absolute;left:0;right:0;top:24px;height:2px;background:var(--line)}
+.ci .rg{position:absolute;top:18px;height:14px;background:color-mix(in srgb,var(--neutral) 35%,transparent);border-radius:7px;border:1.5px solid var(--neutral)}
+.ci .pt{position:absolute;top:15px;width:20px;height:20px;border-radius:50%;background:var(--ink);transform:translateX(-50%)}
+.ci span{position:absolute;top:40px;font-size:12px;color:var(--muted);transform:translateX(-50%);white-space:nowrap}
+
+.lik{display:grid;grid-template-columns:minmax(110px,180px) 1fr 70px;gap:10px 16px;align-items:center}
+.lik .tr{position:relative;height:30px}
+.lik .tr::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line)}
+.lik .ln{position:absolute;top:calc(50% - 1.5px);height:3px;background:var(--neutral)}
+.lik .p{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%)}
+.lik .p.l{background:var(--ink)} .lik .p.r{background:var(--card);border:2.5px solid var(--neutral)}
+.lik .pv{font-size:13px;color:var(--muted);text-align:right}
+
+/* Demo */
+.demo{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,3vw,40px);align-items:start}
+.form fieldset{border:0;margin:0 0 26px;padding:0}
+.form legend{font-weight:700;font-size:18px;margin-bottom:12px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:9px;padding:9px 15px 9px 12px;min-height:44px;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;font-size:15px;background:var(--card);transition:border-color .15s,background-color .15s}
+.chip:hover{border-color:var(--muted)}
+.chip input{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:0;border:1.5px solid var(--muted);border-radius:4px;display:grid;place-content:center;flex:none}
+.chip input::after{content:"";width:9px;height:5px;border:2px solid var(--bg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+.chip input:checked{background:var(--ink);border-color:var(--ink)}
+.chip input:checked::after{opacity:1}
+.chip:has(input:checked){border-color:var(--ink);background:var(--bg2);font-weight:600}
+.chip:has(input:focus-visible){outline:2.5px solid var(--ink);outline-offset:2px}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.fields label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+.fields input,.fields select{font:inherit;font-weight:400;font-size:15px;min-height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.form-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:20px}
+.form-actions .count{margin-right:auto;font-size:14px;color:var(--muted)}
+.result{position:sticky;top:92px;min-height:420px}
+.empty{display:flex;flex-direction:column;gap:14px;color:var(--muted);font-size:16px}
+.empty svg{width:56px;height:56px;color:var(--neutral)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.steps li{display:flex;gap:12px;align-items:center;color:var(--muted);opacity:.4;transition:opacity .2s}
+.steps li.on{opacity:1;color:var(--ink);font-weight:600}
+.steps li.done{opacity:.7}
+.spin{width:18px;height:18px;border:2.5px solid var(--line);border-top-color:var(--ink);border-radius:50%;flex:none}
+.steps li.on .spin{animation:sp .8s linear infinite}
+.steps li.done .spin{border-color:var(--ink)}
+@keyframes sp{to{transform:rotate(360deg)}}
+.badge{display:inline-flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.35;color:var(--incerto);border:1.5px solid var(--incerto);border-radius:8px;padding:8px 10px;margin-bottom:18px}
+.res-cls{font-size:clamp(34px,4vw,48px);font-weight:800;letter-spacing:-.02em;line-height:1;margin:2px 0 16px}
+.res-cls.d{color:var(--dengue)} .res-cls.c{color:var(--chik)} .res-cls.u{color:var(--incerto)}
+.pbar{position:relative;height:22px;border-radius:11px;background:var(--chik);overflow:hidden}
+.pbar .pd{position:absolute;left:0;top:0;bottom:0;background:var(--dengue);width:50%;transition:width .9s cubic-bezier(.2,.7,.2,1)}
+.pbar .band{position:absolute;top:0;bottom:0;left:45%;width:10%;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--incerto) 70%,transparent) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1.5px var(--incerto)}
+.pbar .thm{position:absolute;top:-4px;bottom:-4px;left:56%;width:2px;background:var(--ink)}
+.plabs{display:flex;justify-content:space-between;margin-top:8px;font-size:14px;font-weight:700}
+.plabs .d{color:var(--dengue)} .plabs .c{color:var(--chik)}
+.pnote{font-size:12px;color:var(--muted);margin-top:4px}
+.warn{margin-top:14px;padding:12px 14px;border-radius:10px;border:1.5px solid var(--incerto);color:var(--ink);font-size:14px}
+.attr{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:8px}
+.attr li{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--bg2);font-size:14px}
+.attr .to{font-weight:700;font-size:13px}
+.attr .to.d{color:var(--dengue)} .attr .to.c{color:var(--chik)}
+.attr .w{grid-column:1/-1;display:flex;gap:3px}
+.attr .w i{width:22px;height:5px;border-radius:3px;background:var(--line)}
+.attr .w i.on.d{background:var(--dengue)} .attr .w i.on.c{background:var(--chik)}
+.expl{font-family:"Newsreader",Georgia,serif;font-size:19px;line-height:1.62;margin:22px 0 0;padding-top:18px;border-top:1px solid var(--line)}
+.origin{margin-top:12px;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.reveal > *{opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}
+.reveal.go > *{opacity:1;transform:none}
+
+/* Limites */
+.lims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1.5px solid var(--ink)}
+.lims div{padding:26px 26px 30px 0;border-bottom:1px solid var(--line)}
+.lims div:not(:nth-child(3n+1)){padding-left:26px;border-left:1px solid var(--line)}
+.lims h3{font-size:21px}
+.lims p{margin:0;color:var(--muted);font-size:16px}
+
+/* Equipe */
+.team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.person{border:1px solid var(--line);border-radius:16px;padding:28px;background:var(--card);display:grid;grid-template-columns:72px 1fr;gap:20px;align-items:center}
+.avatar{width:72px;height:72px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;font-weight:800;font-size:24px;border:1.5px solid var(--line)}
+.person h3{margin:0}
+.person p{margin:4px 0 0;color:var(--muted);font-size:15px}
+footer{border-top:1px solid var(--line);padding:40px 0 56px;font-size:14px;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between}
+
+@media (max-width:980px){
+  .split,.tl,.demo{grid-template-columns:1fr}
+  .tl-panel,.result{position:static}
+  .pipe{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:28px}
+  .pipe li:nth-child(3)::after{display:none}
+  .lims{grid-template-columns:1fr 1fr}
+  .lims div:not(:nth-child(3n+1)){padding-left:0;border-left:0}
+  .lims div:nth-child(even){padding-left:22px;border-left:1px solid var(--line)}
+  .fields{grid-template-columns:1fr 1fr}
+}
+@media (max-width:640px){
+  .top .brand span{display:none}
+  .nav a{padding:10px 9px;font-size:14px}
+  .hero-hint{margin-left:0}
+  .frow{grid-template-columns:1fr}
+  .frow .n{grid-column:1}
+  .ticks{grid-template-columns:repeat(16,1fr);gap:3px}
+  .cells{grid-template-columns:1fr}
+  .cells span{text-align:left;margin-top:-6px}
+  .rk-row{grid-template-columns:var(--lab-m,118px) 1fr 58px;gap:10px}
+  .rk-lab{font-size:14px}
+  .pipe{grid-template-columns:1fr 1fr}
+  .pipe li::after{display:none}
+  .lims,.team{grid-template-columns:1fr}
+  .lims div:nth-child(even){padding-left:0;border-left:0}
+  .person{grid-template-columns:56px 1fr;padding:20px}
+  .avatar{width:56px;height:56px;font-size:19px}
+  .thr-read{grid-template-columns:1fr 1fr 1fr}
+  .crit{grid-template-columns:1fr}
+  .crit .lab{grid-row:auto}
+  .lik{grid-template-columns:1fr 56px}
+  .lik .tr{grid-column:1/-1;grid-row:2}
+  .years{height:220px}
+  .ylabs{font-size:10px}
+  .ylabs b{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 2 1.88 1.88M14.12 3.88 16 2M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6M12 20v-9M6.53 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M20.97 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31M14 9.3V1.99M8.5 2h7M14 9.3a6.5 6.5 0 1 1-4 0M5.52 16h12.96"/></symbol>
+</svg>
+
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="brand" href="#inicio"><svg aria-hidden="true"><use href="#i-bug"/></svg><span>Triagem de Arboviroses</span></a>
+    <nav class="nav" aria-label="Seções">
+      <a href="#problema">Problema</a>
+      <a href="#dados">Dados</a>
+      <a href="#modelo">Modelo</a>
+      <a href="#explicabilidade">SHAP</a>
+      <a href="#equipe">Equipe</a>
+      <a href="#testar" class="cta">Testar o modelo</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- HERO -->
+<section class="hero" id="inicio" aria-labelledby="h-hero">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <h1 id="h-hero"><span>Dengue</span><span>ou chikun&shy;gunya?</span></h1>
+    <p class="lede">Um modelo de aprendizado de máquina que classifica o caso suspeito a partir dos sinais registrados no SINAN e explica, em português, em que se apoiou.</p>
+    <div class="actions">
+      <a class="btn primary" href="#testar">Testar o modelo</a>
+      <a class="btn" href="#problema">Conhecer a pesquisa</a>
+    </div>
+    <div class="hero-meta">
+      <span class="key"><i class="dot d"></i>Dengue, flavivírus</span>
+      <span class="key"><i class="dot c"></i>Chikungunya, alfavírus</span>
+      <span>As partículas seguem a proporção da base: 59,46% e 40,54%.</span>
+      <span class="hero-hint">Passe o cursor sobre a cena para examinar.</span>
+    </div>
+  </div>
+</section>
+
+<!-- PROBLEMA -->
+<section class="sec" id="problema" aria-labelledby="h-prob">
+  <div class="wrap split">
+    <div>
+      <h2 id="h-prob">Duas doenças, quase os mesmos sintomas</h2>
+      <p class="prose">Na triagem, dengue e chikungunya chegam com quadros parecidos. Febre, dor de cabeça e dor no corpo são os sinais mais comuns nas duas e, justamente por isso, os que menos ajudam a separá-las: a diferença entre as doenças fica abaixo de 8 pontos percentuais.</p>
+      <p class="prose">A distinção aparece nas articulações. Artralgia está em metade dos casos de chikungunya e em um de cada seis casos de dengue.</p>
+    </div>
+    <figure class="fig" style="margin:0" data-anim id="fig-db">
+      <div class="fig-head">
+        <div>
+          <h3>Prevalência dos sinais por doença</h3>
+          <p>Percentual de registros da classe com o sinal presente, conjunto de treino.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Ordenar">
+          <button type="button" data-sort="freq" aria-pressed="true">Mais frequentes</button>
+          <button type="button" data-sort="diff" aria-pressed="false">Que mais separam</button>
+        </div>
+      </div>
+      <div class="legend" style="margin-bottom:10px"><span class="key"><i class="dot d"></i>Dengue</span><span class="key"><i class="dot c"></i>Chikungunya</span></div>
+      <div class="db" id="db" style="--lab:150px"></div>
+      <figcaption class="cap">Fonte: análise exploratória sobre 2.681.516 registros de treino. A análise foi feita depois da partição, sem tocar o teste reservado.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- HISTÓRIA -->
+<section class="sec" id="historia" aria-labelledby="h-hist">
+  <div class="wrap">
+    <h2 id="h-hist">Um 0,97 que era bom demais</h2>
+    <p class="prose">A primeira versão do trabalho acertava 97% dos casos. Investigar esse número levou a dois vazamentos de informação, a uma doença fora do escopo e ao modelo atual. Selecione cada etapa.</p>
+    <div class="tl block" style="margin-top:48px">
+      <ol id="tl-list"></ol>
+      <div class="fig tl-panel" id="tl-panel" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- DADOS -->
+<section class="sec" id="dados" aria-labelledby="h-dados">
+  <div class="wrap">
+    <h2 id="h-dados">De <span class="num" data-count="9822671">9.822.671</span> notificações a 25 variáveis</h2>
+    <p class="prose">Os dados vêm do Sistema de Informação de Agravos de Notificação, publicado no portal de Dados Abertos do Ministério da Saúde: 15 arquivos CSV de dengue (2024 a 2026), chikungunya e zika (2021 a 2026).</p>
+
+    <figure class="fig block" style="margin-left:0;margin-right:0" data-anim>
+      <div class="fig-head"><div><h3>Registros em cada etapa</h3><p>A dengue foi reduzida por amostragem aleatória sem reposição; chikungunya e zika foram preservadas inteiras. Nenhum dado sintético.</p></div>
+        <div class="legend"><span class="key"><i class="dot d"></i>Dengue</span><span class="key"><i class="dot c"></i>Chikungunya</span><span class="key"><i class="dot" style="box-shadow:inset 0 0 0 1.5px var(--neutral)"></i>Zika</span></div>
+      </div>
+      <div class="frow"><div class="t">União das três bases<small>124 colunas</small></div>
+        <div class="hbar"><i class="seg-d" style="--w:84.54%"></i><i class="seg-c" style="--w:13.83%"></i><i class="seg-z" style="--w:1.63%"></i></div>
+        <div class="n num"><span><b>9.822.671</b> registros</span><span>Dengue 8.303.960</span><span>Chikungunya 1.358.962</span><span>Zika 159.749</span></div></div>
+      <div class="frow"><div class="t">Balanceada no ETL<small>121 colunas</small></div>
+        <div class="hbar"><i class="seg-d" style="--w:20.29%"></i><i class="seg-c" style="--w:13.83%"></i><i class="seg-z" style="--w:1.63%"></i></div>
+        <div class="n num"><span><b>3.511.662</b> registros</span><span>Dengue 1.992.951</span><span>Chikungunya 1.358.962</span><span>Zika 159.749</span></div></div>
+      <div class="frow"><div class="t">Base de modelagem<small>sem Zika, 25 variáveis + alvo</small></div>
+        <div class="hbar"><i class="seg-d" style="--w:20.29%"></i><i class="seg-c" style="--w:13.83%"></i></div>
+        <div class="n num"><span><b>3.351.895</b> registros</span><span>Dengue 1.992.947 (59,46%)</span><span>Chikungunya 1.358.948 (40,54%)</span></div></div>
+      <div class="frow"><div class="t">Partição 80/20<small>estratificada, random_state 42</small></div>
+        <div class="hbar"><i class="seg-n2" style="--w:27.30%"></i><i class="seg-n3" style="--w:6.82%"></i></div>
+        <div class="n num"><span><b>2.681.516</b> treino</span><span><b>670.379</b> teste reservado, avaliado uma única vez</span></div></div>
+      <figcaption class="cap">Barras na mesma escala, relativas à união inicial. Entre a base balanceada e a de modelagem saem os registros de Zika e 18 registros com nulos em campos estruturantes.</figcaption>
+    </figure>
+
+    <figure class="fig block" style="margin-left:0;margin-right:0" data-anim id="fig-cols">
+      <div class="fig-head"><div><h3>Colunas: o funil em sete etapas</h3><p>Cada barra é uma coluna da união. Avance pelas etapas para ver o que saiu e por quê.</p></div>
+        <button class="btn" type="button" id="cols-play">Reproduzir o funil</button>
+      </div>
+      <div class="ticks" id="ticks" aria-hidden="true"></div>
+      <div class="stage-ctrl">
+        <label for="stage" class="sr">Etapa do funil</label>
+        <input type="range" id="stage" min="0" max="7" step="1" value="0">
+      </div>
+      <div class="stage-out" id="stage-out" aria-live="polite"></div>
+    </figure>
+
+    <div class="split block">
+      <figure class="fig" style="margin:0" data-anim id="fig-years">
+        <div class="fig-head"><div><h3>Ano do primeiro sintoma</h3><p>Base balanceada. A dengue só existe a partir de 2024, por isso o ano não entrou no modelo: ele denunciaria a classe pelo desenho da coleta.</p></div></div>
+        <div class="years" id="years"></div>
+        <div class="ylabs num" id="ylabs"></div>
+      </figure>
+      <figure class="fig" style="margin:0" data-anim>
+        <div class="fig-head"><div><h3>O caso da Zika</h3><p>Os 21 campos do bloco clínico, por doença.</p></div></div>
+        <div class="cells num" id="cells"></div>
+        <p class="prose" style="font-size:18px;margin:22px 0 0">A Zika é notificada por outra ficha, de 38 colunas, sem sinais e sintomas. Na união, seus 159.749 registros viraram casos “sem sinal algum”, e o modelo aprendeu a reconhecer a ficha vazia: F1 de 0,62 sem nenhum sintoma. Com só as variáveis comuns às três bases, o F1 cai para 0,0223. A Zika saiu do escopo.</p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- MODELO -->
+<section class="sec" id="modelo" aria-labelledby="h-modelo">
+  <div class="wrap">
+    <h2 id="h-modelo">Seis algoritmos, o mesmo teto</h2>
+    <p class="prose">Seis classificadores foram comparados por validação cruzada estratificada com k = 5 sobre o treino. Os quatro melhores ficam a 0,0071 de Macro-F1 entre si: o limite está nos dados, não no algoritmo. O XGBoost venceu pelo Macro-F1, pelo custo de treino e pela integração com o SHAP.</p>
+
+    <figure class="fig block" style="margin-left:0;margin-right:0" data-anim id="fig-alg">
+      <div class="fig-head"><div><h3>Comparação dos algoritmos</h3><p>Eixo de 0 a 1. As barras quase iguais são o resultado.</p></div>
+        <div class="seg" role="group" aria-label="Métrica" id="alg-seg">
+          <button type="button" data-m="mf1" aria-pressed="true">Macro-F1</button>
+          <button type="button" data-m="acc" aria-pressed="false">Acurácia</button>
+          <button type="button" data-m="f1c" aria-pressed="false">F1 Chikungunya</button>
+          <button type="button" data-m="revc" aria-pressed="false">Revocação Chik.</button>
+        </div>
+      </div>
+      <div class="rk" id="alg" style="--lab:200px;--lab-m:118px"></div>
+      <figcaption class="cap">SVM linear e kNN foram avaliados em 10% do treino (268.151 registros) por custo computacional.</figcaption>
+    </figure>
+
+    <div class="split block">
+      <div>
+        <h3>O erro tem direção</h3>
+        <p class="prose">No teste reservado, avaliado uma única vez, o modelo acerta 73,92% dos casos, com Macro-F1 de 0,7186, praticamente o mesmo valor estimado na validação cruzada. O erro dominante é a chikungunya classificada como dengue: 42,1% da classe.</p>
+        <div style="display:flex;gap:32px;flex-wrap:wrap;margin-top:28px">
+          <div><div class="big num" style="color:var(--dengue)">84,86%</div><div class="muted">revocação em Dengue</div></div>
+          <div><div class="big num" style="color:var(--chik)">57,86%</div><div class="muted">revocação em Chikungunya</div></div>
+        </div>
+      </div>
+      <figure class="fig" style="margin:0" data-anim>
+        <div class="fig-head"><div><h3>Matriz de confusão</h3><p>Teste reservado, limiar 0,50, 670.379 casos. Linhas: classe real.</p></div></div>
+        <div class="cm num">
+          <div class="h"></div><div class="h">Predito Chikungunya</div><div class="h">Predito Dengue</div>
+          <div class="h rh">Chikungunya</div>
+          <div class="cell"><i class="fill" style="--s:.579;background:color-mix(in srgb,var(--chik) 30%,transparent)"></i><span class="pct" style="color:var(--chik)">57,9%</span><span class="cnt">157.261 acertos</span></div>
+          <div class="cell err"><i class="fill" style="--s:.421;background:color-mix(in srgb,var(--chik) 14%,transparent)"></i><span class="pct">42,1%</span><span class="cnt">114.529 chikungunyas classificadas como dengue</span></div>
+          <div class="h rh">Dengue</div>
+          <div class="cell err"><i class="fill" style="--s:.151;background:color-mix(in srgb,var(--dengue) 14%,transparent)"></i><span class="pct">15,1%</span><span class="cnt">60.339 dengues classificadas como chikungunya</span></div>
+          <div class="cell"><i class="fill" style="--s:.849;background:color-mix(in srgb,var(--dengue) 28%,transparent)"></i><span class="pct" style="color:var(--dengue)">84,9%</span><span class="cnt">338.250 acertos</span></div>
+        </div>
+      </figure>
+    </div>
+
+    <figure class="fig block thr" style="margin-left:0;margin-right:0" data-anim id="fig-thr">
+      <div class="fig-head"><div><h3>Onde cortar a probabilidade</h3><p>Subir o limiar recupera chikungunyas e perde dengues. Arraste para ver a troca. O limiar não cria capacidade de distinguir: só escolhe qual erro aceitar.</p></div>
+        <div class="legend"><span class="key"><i class="dot c"></i>Revocação Chikungunya</span><span class="key"><i class="dot d"></i>Revocação Dengue</span><span class="key"><i class="dot" style="background:var(--neutral)"></i>Macro-F1</span></div>
+      </div>
+      <div id="thr-svg"></div>
+      <div class="stage-ctrl" style="margin-top:8px">
+        <label for="thr" class="muted" style="font-size:14px">Razão de custo r</label>
+        <input type="range" id="thr" min="0" max="6" step="1" value="0">
+      </div>
+      <div class="thr-read num" id="thr-read" aria-live="polite"></div>
+      <div class="adopted num">
+        <div class="big">0,56</div>
+        <p><strong>Limiar adotado no protótipo</strong>, o que maximiza o Macro-F1. No teste: acurácia 0,7353, Macro-F1 0,7229, revocação Chikungunya 0,6460 e Dengue 0,7962. A chikungunya perdida cai de 42,1% para 35,4%.</p>
+      </div>
+      <figcaption class="cap">Curvas estimadas no treino por validação cruzada (k = 5). r é o custo de deixar passar uma chikungunya dividido pelo custo de deixar passar uma dengue; escolher r é decisão de protocolo assistencial, não do modelo.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- SHAP -->
+<section class="sec" id="explicabilidade" aria-labelledby="h-shap">
+  <div class="wrap">
+    <h2 id="h-shap">O que o modelo olha para decidir</h2>
+    <p class="prose">O SHAP mede quanto cada variável empurrou cada previsão para uma das doenças. Calculado sobre 50.000 casos do teste, ele mostra um modelo que se apoia sobretudo em sinais clínicos, e em direções que coincidem com a prevalência observada nos dados: 13 de 13 variáveis.</p>
+
+    <figure class="fig block" style="margin-left:0;margin-right:0" data-anim id="fig-shap">
+      <div class="fig-head"><div><h3>Importância das variáveis</h3><p>Troque a medida e veja as posições mudarem. Sinais raros sobem no ganho; idade, sexo e gestação sobem no SHAP, por cobrirem todos os casos.</p></div>
+        <div class="seg" role="group" aria-label="Medida" id="shap-seg">
+          <button type="button" data-m="shap" aria-pressed="true">Contribuição SHAP</button>
+          <button type="button" data-m="gain" aria-pressed="false">Ganho no XGBoost</button>
+        </div>
+      </div>
+      <div class="legend" style="margin-bottom:16px"><span>Quando presente, indica:</span><span class="key"><i class="dot c"></i>Chikungunya</span><span class="key"><i class="dot d"></i>Dengue</span><span class="key"><i class="dot" style="background:var(--neutral)"></i>Varia com o valor</span></div>
+      <div class="rk" id="shap" style="--lab:190px"></div>
+      <figcaption class="cap">17 variáveis com contribuição SHAP acima de 1%. As oito restantes, entre elas as sete comorbidades, somam 1,26%.</figcaption>
+    </figure>
+
+    <div class="split block">
+      <div>
+        <h3>Clínica primeiro</h3>
+        <p class="prose">Sinais clínicos respondem por 93,57% da importância pelo ganho e por 78,75% pelo SHAP. Em casos individuais, porém, uma variável não clínica pode aparecer entre as de maior peso: por isso cada fator da explicação vem marcado como clínico ou não clínico.</p>
+      </div>
+      <figure class="fig nat" style="margin:0" data-anim>
+        <div class="fig-head"><div><h3>Participação por natureza</h3></div>
+          <div class="legend"><span class="key"><i class="dot" style="background:var(--ink)"></i>Sinais clínicos</span><span class="key"><i class="dot" style="background:var(--neutral)"></i>Comorbidades</span><span class="key"><i class="dot" style="background:color-mix(in srgb,var(--neutral) 40%,var(--bg2))"></i>Não clínicas</span></div>
+        </div>
+        <p style="margin:0 0 8px;font-weight:600">Por ganho</p>
+        <div class="hbar num"><i class="seg-n1" style="--w:92.43%">92,43%</i><i class="seg-n2" style="--w:1.14%"></i><i class="seg-n3" style="--w:6.44%">6,44%</i></div>
+        <p style="margin:22px 0 8px;font-weight:600">Por SHAP</p>
+        <div class="hbar num"><i class="seg-n1" style="--w:77.86%">77,86%</i><i class="seg-n2" style="--w:0.89%"></i><i class="seg-n3" style="--w:21.25%">21,25%</i></div>
+        <figcaption class="cap">Comorbidades: 1,14% por ganho e 0,89% por SHAP.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- EXPLICAÇÕES -->
+<section class="sec" id="explicacoes" aria-labelledby="h-expl">
+  <div class="wrap">
+    <h2 id="h-expl">Do SHAP a um texto que se pode ler</h2>
+    <p class="prose">As oito atribuições de maior peso viram um texto em português, escrito por um modelo de linguagem de pesos abertos. O texto não recebe os valores numéricos do SHAP: quando recebia, o modelo os copiava, e proibir por instrução não bastou.</p>
+
+    <ol class="pipe block" style="padding:0">
+      <li><div class="n">1</div><h4>Caso</h4><p>25 valores da ficha</p></li>
+      <li><div class="n">2</div><h4>XGBoost</h4><p>100 estimadores, probabilidade por classe</p></li>
+      <li><div class="n">3</div><h4>SHAP</h4><p>8 fatores de maior peso, sem números</p></li>
+      <li><div class="n">4</div><h4>Redação</h4><p>gpt-oss-120b, temperatura 0,2</p></li>
+      <li><div class="n">5</div><h4>Verificação</h4><p>5 critérios automáticos</p></li>
+      <li><div class="n">6</div><h4>Explicação</h4><p>ou texto de referência, se reprovar</p></li>
+    </ol>
+
+    <div class="split block">
+      <figure class="fig" style="margin:0" data-anim>
+        <div class="fig-head"><div><h3>Verificação de 60 explicações</h3><p>Comparação com um gerador determinístico de frases fixas.</p></div>
+          <div class="legend"><span class="key"><i class="dot" style="background:var(--ink)"></i>Modelo de linguagem</span><span class="key"><i class="dot" style="box-shadow:inset 0 0 0 2px var(--neutral)"></i>Referência</span></div>
+        </div>
+        <div class="crit num" id="crit"></div>
+        <figcaption class="cap">Nenhuma explicação inventou número ou inverteu uma direção. Das quatro reprovações, a auditoria manual achou dois falsos positivos: 58 de 60 aprovadas.</figcaption>
+      </figure>
+      <figure class="fig" style="margin:0" data-anim>
+        <div class="fig-head"><div><h3>Avaliação humana às cegas</h3><p>Em 20 casos pareados, com ordem sorteada.</p></div></div>
+        <div class="big num">16 de 20</div>
+        <p class="muted" style="margin:6px 0 18px">preferiram a explicação gerada pelo modelo de linguagem</p>
+        <div class="pref" id="pref" aria-hidden="true"></div>
+        <div class="ci num" aria-hidden="true">
+          <div class="ax"></div><div class="rg" style="left:58.4%;width:33.5%"></div><div class="pt" style="left:80%"></div>
+          <span style="left:0;transform:none">0%</span><span style="left:58.4%">58,4%</span><span style="left:91.9%">91,9%</span><span style="left:100%;transform:translateX(-100%)">100%</span>
+        </div>
+        <p class="cap">Intervalo de confiança de 95% de Wilson; binomial exato p = 0,012.</p>
+        <h3 style="font-size:18px;margin-top:26px">Notas de 1 a 5</h3>
+        <div class="lik num" id="lik"></div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- TESTAR -->
+<section class="sec" id="testar" aria-labelledby="h-testar">
+  <div class="wrap">
+    <h2 id="h-testar">Teste o modelo com um caso</h2>
+    <p class="prose">Marque os sinais e os dados do caso. O modelo devolve a classificação, os fatores que mais pesaram e uma explicação escrita.</p>
+    <div class="demo block" style="margin-top:48px">
+      <form class="fig form" id="form" novalidate>
+        <fieldset><legend>Sinais e sintomas</legend><div class="chips" id="c-sinais"></div></fieldset>
+        <fieldset><legend>Comorbidades</legend><div class="chips" id="c-comorb"></div></fieldset>
+        <fieldset><legend>Dados do caso</legend>
+          <div class="fields">
+            <label>Idade (anos)<input type="number" id="f-idade" min="0" max="120" inputmode="numeric" placeholder="0 a 120"></label>
+            <label>Sexo<select id="f-sexo"><option value="M">Masculino</option><option value="F">Feminino</option><option value="I">Ignorado</option></select></label>
+            <label>Situação gestacional<select id="f-gest">
+              <option value="6">Não se aplica</option><option value="5">Não</option><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">Idade gestacional ignorada</option><option value="9">Ignorado</option></select></label>
+            <label>Mês do 1º sintoma<select id="f-mes"></select></label>
+          </div>
+        </fieldset>
+        <div class="form-actions">
+          <span class="count num" id="count" aria-live="polite">Nenhum sinal marcado</span>
+          <button type="button" class="btn" id="b-ex">Usar um exemplo</button>
+          <button type="button" class="btn" id="b-clear">Limpar</button>
+          <button type="submit" class="btn primary" id="b-go">Analisar o caso</button>
+        </div>
+      </form>
+      <div class="fig result" id="result" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- LIMITES -->
+<section class="sec" id="limites" aria-labelledby="h-lim">
+  <div class="wrap">
+    <h2 id="h-lim">O que este trabalho não afirma</h2>
+    <div class="lims block" style="margin-top:40px">
+      <div><h3>Não é diagnóstico</h3><p>É apoio à decisão na triagem. Uma acurácia de 0,74 não autoriza uso autônomo.</p></div>
+      <div><h3>Deixa passar chikungunyas</h3><p>42,1% da classe no limiar 0,50 e 35,4% no limiar 0,56 adotado.</p></div>
+      <div><h3>Correção clínica não avaliada</h3><p>As explicações são fiéis ao modelo; sua adequação clínica exigiria avaliadores da saúde.</p></div>
+      <div><h3>Dados retrospectivos</h3><p>Notificações compulsórias, sem validação prospectiva em serviço.</p></div>
+      <div><h3>Avaliação humana pequena</h3><p>Um avaliador, 20 casos pareados e cegamento imperfeito: os textos diferem em extensão.</p></div>
+      <div><h3>Zika fora do escopo</h3><p>Os dados atuais do SINAN não trazem o bloco clínico da Zika.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- EQUIPE -->
+<section class="sec" id="equipe" aria-labelledby="h-eq">
+  <div class="wrap">
+    <h2 id="h-eq">Equipe</h2>
+    <div class="team block" style="margin-top:40px">
+      <div class="person"><div class="avatar" aria-hidden="true">JV</div><div><h3>João Victor Costa Andrade</h3><p>Autor</p><p>Universidade de Brasília, FGA</p></div></div>
+      <div class="person"><div class="avatar" aria-hidden="true">GP</div><div><h3>Prof. Dr. Glauco Vitor Pedrosa</h3><p>Orientador</p><p>Universidade de Brasília, FGA</p></div></div>
+    </div>
+    <p class="prose" style="margin-top:40px">Trabalho de conclusão de curso, 2026. Dados públicos do <a href="https://dadosabertos.saude.gov.br/dataset?groups=arboviroses">portal de Dados Abertos do Ministério da Saúde</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Triagem de Arboviroses, UnB FGA 2026</span>
+    <span>Apoio à decisão. Não substitui avaliação médica.</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pt = (x,d=2)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct = (x,d=2)=>pt(x*100,d)+'%';
+const $ = s=>document.querySelector(s);
+const h = (tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
+
+/* Cabeçalho sólido ao rolar */
+const top=$('#top');
+const onScroll=()=>top.classList.toggle('solid',scrollY>40);
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+/* Observador para animações de dados */
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');e.target._onIn&&e.target._onIn();io.unobserve(e.target);}})},{threshold:.22});
+const watch=el=>io.observe(el);
+
+/* Contadores */
+document.querySelectorAll('[data-count]').forEach(el=>{
+  const v=+el.dataset.count; if(RM) return;
+  el.textContent='0';
+  const o=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;o.disconnect();const t0=performance.now();
+    const f=t=>{const k=Math.min(1,(t-t0)/1600),e=1-Math.pow(1-k,3);el.textContent=Math.round(v*e).toLocaleString('pt-BR');if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f);},{threshold:.5});
+  o.observe(el);
+});
+
+/* ================= HERO ================= */
+const cv=$('#field'),cx=cv.getContext('2d');
+let W=0,H=0,parts=[],col={},mouse={x:0,y:0,on:false},mos=null,raf=0,visible=true,T=0;
+function readCol(){const s=getComputedStyle(document.documentElement);['dengue','chik','ink','bg','muted','neutral'].forEach(k=>col[k]=s.getPropertyValue('--'+k).trim());}
+function rnd(a,b){return a+Math.random()*(b-a)}
+function resize(){const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);}
+function seed(){
+  const n=W<700?34:Math.min(84,Math.round(W*H/16000));parts=[];
+  for(let i=0;i<n;i++){const d=Math.random()<.5946;parts.push({x:rnd(0,W),y:rnd(0,H),z:rnd(.35,1),d,r:d?rnd(9,15):rnd(8,13),rot:rnd(0,6.28),vr:rnd(-.004,.004),vx:rnd(-.18,.18),vy:rnd(-.12,.12),n:d?12:9,s:1,ox:0,oy:0});}
+  parts.sort((a,b)=>a.z-b.z);
+  mos={x:W*.72,y:H*.42,vx:0,vy:0,ang:Math.PI,k:W<700?.75:1.1};
+}
+function virion(p){
+  const c=p.d?col.dengue:col.chik,r=p.r*p.z*p.s,a=.25+.6*p.z;
+  cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);
+  cx.strokeStyle=c;cx.fillStyle=c;cx.lineWidth=Math.max(1,r*.11);cx.globalAlpha=a;
+  for(let k=0;k<p.n;k++){const t=k/p.n*6.283,cs=Math.cos(t),sn=Math.sin(t);cx.beginPath();cx.moveTo(cs*r,sn*r);cx.lineTo(cs*r*1.38,sn*r*1.38);cx.stroke();cx.beginPath();cx.arc(cs*r*1.42,sn*r*1.42,r*.13,0,6.283);cx.fill();}
+  cx.beginPath();cx.arc(0,0,r,0,6.283);cx.globalAlpha=a*.22;cx.fill();cx.globalAlpha=a;cx.stroke();
+  cx.beginPath();
+  if(p.d){for(let k=0;k<6;k++){const t=k/6*6.283;const x=Math.cos(t)*r*.55,y=Math.sin(t)*r*.55;k?cx.lineTo(x,y):cx.moveTo(x,y);}cx.closePath();}
+  else{cx.arc(0,0,r*.45,0,6.283);}
+  cx.globalAlpha=a*.5;cx.stroke();
+  cx.restore();
+}
+function seg(x1,y1,x2,y2,w){cx.lineWidth=w;cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();}
+function bands(x1,y1,x2,y2,k){cx.fillStyle=col.bg;for(const t of [.28,.52,.76]){cx.beginPath();cx.arc(x1+(x2-x1)*t,y1+(y2-y1)*t,1.25*k,0,6.283);cx.fill();}}
+function mosquito(m){
+  const k=m.k;cx.save();cx.translate(m.x,m.y);cx.rotate(m.ang);cx.strokeStyle=col.ink;cx.fillStyle=col.ink;cx.lineCap='round';
+  const wob=Math.sin(T*.25)*1.5;
+  const legs=[[6,8,24,30,30],[0,-2,26,-8,42],[-6,-14,22,-38,32]];
+  for(const s of [1,-1]){for(const L of legs){const kx=L[1]*k,ky=s*L[2]*k,fx=L[3]*k,fy=s*(L[4]*k+wob);cx.globalAlpha=.9;seg(L[0]*k,0,kx,ky,1.4*k);seg(kx,ky,fx,fy,1.1*k);bands(kx,ky,fx,fy,k);cx.fillStyle=col.ink;}}
+  const flap=Math.sin(T*1.9);
+  cx.globalAlpha=.16;
+  for(const s of [1,-1]){cx.save();cx.rotate(s*(.5+flap*.35));cx.beginPath();cx.ellipse(-16*k,0,18*k,5.5*k,0,0,6.283);cx.fill();cx.globalAlpha=.35;cx.lineWidth=.8;cx.stroke();cx.globalAlpha=.16;cx.restore();}
+  cx.globalAlpha=1;
+  cx.beginPath();cx.ellipse(-20*k,0,17*k,4.6*k,0,0,6.283);cx.fill();
+  cx.fillStyle=col.bg;for(let i=0;i<5;i++){cx.fillRect((-31+i*5.2)*k,-4.4*k,1.2*k,8.8*k);}
+  cx.fillStyle=col.ink;
+  cx.beginPath();cx.ellipse(2*k,0,8*k,6*k,0,0,6.283);cx.fill();
+  cx.strokeStyle=col.bg;cx.lineWidth=1*k;cx.beginPath();cx.arc(4*k,0,3.4*k,1.9,4.4);cx.stroke();cx.beginPath();cx.arc(0,0,3.4*k,-1.2,1.2);cx.stroke();
+  cx.strokeStyle=col.ink;cx.fillStyle=col.ink;
+  cx.beginPath();cx.arc(12.5*k,0,4.2*k,0,6.283);cx.fill();
+  seg(16*k,0,36*k,0,1.2*k);
+  seg(15*k,-1.5*k,24*k,-6*k,.9*k);seg(15*k,1.5*k,24*k,6*k,.9*k);
+  cx.restore();
+}
+function frame(){
+  T+=1;
+  cx.clearRect(0,0,W,H);
+  let near=null,nd=1e9;
+  const R=Math.min(190,W*.22);
+  if(mouse.on){cx.save();cx.strokeStyle=col.ink;cx.globalAlpha=.18;cx.lineWidth=1;cx.setLineDash([3,6]);cx.beginPath();cx.arc(mouse.x,mouse.y,R,0,6.283);cx.stroke();cx.restore();}
+  for(const p of parts){
+    p.x+=p.vx*p.z;p.y+=p.vy*p.z;p.rot+=p.vr;
+    let tgt=1;
+    if(mouse.on){const dx=p.x-mouse.x,dy=p.y-mouse.y,d=Math.hypot(dx,dy);if(d<R&&d>1){const f=(1-d/R);p.x+=dx/d*f*1.4;p.y+=dy/d*f*1.4;tgt=1+f*1.1;if(d<nd&&p.z>.5){nd=d;near=p;}}}
+    p.s+=(tgt-p.s)*.08;
+    const m=40;if(p.x<-m)p.x=W+m;if(p.x>W+m)p.x=-m;if(p.y<-m)p.y=H+m;if(p.y>H+m)p.y=-m;
+    virion(p);
+  }
+  if(near){const lab=near.d?'Dengue: flavivírus':'Chikungunya: alfavírus';cx.save();cx.font='600 13px "Bricolage Grotesque",system-ui,sans-serif';const tw=cx.measureText(lab).width;const lx=near.x+near.r*near.z*near.s*1.6+10,ly=near.y-6;
+    cx.fillStyle=col.bg;cx.globalAlpha=.88;cx.fillRect(lx-6,ly-15,tw+12,22);cx.globalAlpha=1;cx.fillStyle=near.d?col.dengue:col.chik;cx.fillText(lab,lx,ly);cx.restore();}
+  /* mosquito */
+  let tx,ty;
+  if(mouse.on){const a=T*.035;tx=mouse.x+Math.cos(a)*70;ty=mouse.y+Math.sin(a*1.3)*50;}
+  else{tx=W*(W<700?.6:.72)+Math.sin(T*.011)*W*.17;ty=H*.45+Math.sin(T*.017)*H*.24;}
+  mos.vx+=(tx-mos.x)*.0016+rnd(-.35,.35);mos.vy+=(ty-mos.y)*.0016+rnd(-.35,.35);
+  mos.vx*=.94;mos.vy*=.94;mos.x+=mos.vx;mos.y+=mos.vy;
+  const ta=Math.atan2(mos.vy,mos.vx);let da=ta-mos.ang;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;if(Math.hypot(mos.vx,mos.vy)>.4)mos.ang+=da*.08;
+  mosquito(mos);
+  if(visible&&!RM)raf=requestAnimationFrame(frame);
+}
+function start(){readCol();resize();seed();cancelAnimationFrame(raf);if(RM){T=40;frame();}else raf=requestAnimationFrame(frame);}
+const hero=$('.hero');
+hero.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;mouse.on=true;if(RM)frame();});
+hero.addEventListener('pointerleave',()=>{mouse.on=false;if(RM)frame();});
+new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&!RM){cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);}}).observe(hero);
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(start,150)});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readCol();if(RM)frame();});
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(start);
+
+/* ================= HALTERES ================= */
+const SYM=[['Febre',82.25,78.08],['Cefaleia',77.00,69.10],['Mialgia',76.68,72.97],['Artralgia',16.39,50.31],['Náusea',42.42,32.52],['Dor nas costas',29.03,33.59],['Dor retro-orbital',30.75,21.36],['Vômito',26.23,19.55],['Artrite',9.11,21.62],['Exantema',9.09,16.39]];
+const db=$('#db'),RH=58;
+const axis=h('div','db-axis num');[0,25,50,75,100].forEach(v=>{const s=h('span',null,v+'%');s.style.left=v+'%';axis.appendChild(s)});db.appendChild(axis);
+const body=h('div');body.style.position='relative';body.style.height=SYM.length*RH+'px';db.appendChild(body);
+const dbRows=SYM.map(([n,d,c])=>{const r=h('div','db-row');r.innerHTML=`<span class="db-lab">${n}</span><span class="db-track"><i class="db-line"></i><i class="db-dot d"></i><i class="db-dot c"></i><span class="db-v d num">${pt(d)}%</span><span class="db-v c num">${pt(c)}%</span></span>`;body.appendChild(r);return {r,d,c};});
+let dbMode='freq';
+function dbUpdate(){const live=$('#fig-db').classList.contains('in');
+  const ord=[...dbRows].sort((a,b)=>dbMode==='freq'?Math.max(b.d,b.c)-Math.max(a.d,a.c):Math.abs(b.d-b.c)-Math.abs(a.d-a.c));
+  ord.forEach((o,i)=>{o.r.style.transform=`translateY(${i*RH}px)`;const lo=Math.min(o.d,o.c),hi=Math.max(o.d,o.c);
+    const q=s=>o.r.querySelector(s);
+    q('.db-dot.d').style.left=(live?o.d:0)+'%';q('.db-dot.c').style.left=(live?o.c:0)+'%';
+    q('.db-v.d').style.left=(live?o.d:0)+'%';q('.db-v.c').style.left=(live?o.c:0)+'%';
+    q('.db-line').style.left=(live?lo:0)+'%';q('.db-line').style.width=(live?hi-lo:0)+'%';});}
+document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>{dbMode=b.dataset.sort;document.querySelectorAll('[data-sort]').forEach(x=>x.setAttribute('aria-pressed',x===b));dbUpdate();}));
+$('#fig-db')._onIn=dbUpdate;dbUpdate();watch($('#fig-db'));
+
+/* ================= LINHA DO TEMPO ================= */
+const TL=[
+ ['Primeira versão','0,97','acurácia do kNN, com dengue, chikungunya e zika','A união das três bases e seis classificadores produziram métricas altas demais para um diagnóstico diferencial com sintomas sobrepostos.'],
+ ['Primeiro vazamento','~0,73','acurácia depois da correção','A classificação final (CLASSI_FIN) mapeava o agravo em cerca de 95% dos registros. Removidas as variáveis de desfecho, a acurácia caiu para cerca de 0,73 nos seis modelos.'],
+ ['Segundo vazamento','19','campos de exame removidos','Pedir NS1 já revela a suspeita de dengue; pedir sorologia de chikungunya, a de chikungunya. O campo preenchido entrega a hipótese, qualquer que seja o resultado.'],
+ ['Achado da Zika','0 de 21','sinais clínicos na ficha da Zika','A Zika usa outra ficha, sem bloco clínico. O F1 de 0,62 era artefato do preenchimento. O escopo passou a ser dengue contra chikungunya.'],
+ ['Duas decisões medidas','−0,0164','de Macro-F1 ao remover raça/cor','CS_RACA funcionava como proxy de região e saiu, com custo medido antes. O mês do sintoma ficou: na janela comum, ele retém 79,6% da contribuição, o que indica sazonalidade real.'],
+ ['Seleção do modelo','0,7186','Macro-F1 do XGBoost','Seis algoritmos, validação cruzada com k = 5. O teste reservado foi avaliado uma única vez, e deu o mesmo Macro-F1.'],
+ ['Calibração do limiar','0,56','limiar que maximiza o Macro-F1','Escolhido no treino e aplicado uma vez no teste: a revocação de chikungunya sobe de 0,5786 para 0,6460.'],
+ ['SHAP','13 de 13','direções coincidentes com a prevalência','As variáveis binárias com contribuição acima de 1% empurram para a mesma doença em que são mais frequentes.'],
+ ['Camada de explicação','16 de 20','preferências pela explicação gerada','Modelo de linguagem de pesos abertos, verificador de cinco critérios e comparação cega com um gerador determinístico.'],
+ ['Exportação','25','variáveis na ordem obrigatória','O modelo é exportado para a aplicação, com 20 casos de verificação que impedem servir colunas trocadas.']];
+const tlList=$('#tl-list'),tlPanel=$('#tl-panel');
+function tlShow(i){[...tlList.querySelectorAll('button')].forEach((b,j)=>b.setAttribute('aria-current',j===i));const t=TL[i];
+  tlPanel.innerHTML=`<div class="muted" style="font-size:14px">Etapa ${i+1} de ${TL.length}</div><h3 style="margin-top:6px">${t[0]}</h3><div class="big num">${t[1]}</div><div class="metric-lab">${t[2]}</div><p class="prose" style="font-size:19px">${t[3]}</p>`;}
+TL.forEach((t,i)=>{const li=h('li');const b=h('button',null,`<b class="num">${i+1}</b><span>${t[0]}</span>`);b.type='button';b.addEventListener('click',()=>tlShow(i));li.appendChild(b);tlList.appendChild(li);});
+tlShow(0);
+
+/* ================= FUNIL DE COLUNAS ================= */
+const ST=[
+ ['União das três bases',0,124,'Dengue, chikungunya e zika, com esquemas diferentes unidos pelo nome da coluna.',''],
+ ['Controle de lote e vínculo',3,121,'Campos de fluxo, sem conteúdo clínico, não exportados.','IN_VINCULA, NU_LOTE_I, TPUNINOT'],
+ ['Irrelevância clínica',20,101,'Geografia faria o modelo memorizar regiões em epidemia; escolaridade, ocupação e datas de fluxo não descrevem o quadro.','UF, ID_MUNICIP, CS_ESCOL_N, DT_NOTIFIC'],
+ ['Vazamento de desfecho',6,95,'Classificação final, evolução e hospitalização só existem depois da investigação.','CLASSI_FIN, EVOLUCAO, HOSPITALIZ, NU_ANO'],
+ ['Exames confirmatórios',19,76,'A solicitação do exame já revela a suspeita de quem preencheu a ficha.','DT_NS1, RES_CHIKS1, RESUL_PCR_, SOROTIPO'],
+ ['Gravidade e alarme',42,34,'Preenchidos em 0,09% a 2,63% dos registros, só quando o caso evolui mal: depois da triagem.','ALRM_PLAQ, GRAV_PULSO, EPISTAXE'],
+ ['Metadados de sistema',5,29,'Controle de duplicidade, migração e fluxo de retorno.','TP_SISTEMA, NDUPLIC_N, MIGRADO_W'],
+ ['Redundância',2,27,'Já representadas por idade e pela data do primeiro sintoma.','ANO_NASC, SEM_PRI']];
+const ticks=$('#ticks'),stageIn=$('#stage'),stageOut=$('#stage-out');
+let order=[];ST.forEach((s,i)=>{for(let k=0;k<s[1];k++)order.push(i)});while(order.length<124)order.push(99);
+let sd=7;const rng=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+for(let i=order.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+const tEls=order.map(st=>{const t=h('i','tick');t.dataset.st=st;ticks.appendChild(t);return t;});
+function stage(n){stageIn.value=n;tEls.forEach((t,i)=>{const st=+t.dataset.st;t.style.transitionDelay=RM?'0s':(i%31)*8+'ms';t.classList.toggle('gone',st<n);t.classList.toggle('now',st===n);});
+  const s=ST[n];stageOut.innerHTML=`<div class="big num">${s[2]}</div><h4>${n?`Etapa ${n}: ${s[0]}`:s[0]}</h4><p>${n?`<strong class="num">−${s[1]}</strong> colunas. `:''}${s[3]}</p><p>${s[4]?'Exemplos: '+s[4].split(', ').map(c=>`<code>${c}</code>`).join(' '):'Avance pelas sete etapas de descarte.'}${n===7?' Restam 26 variáveis e o alvo; depois saem a Zika e CS_RACA, e o modelo fica com 25.':''}</p>`;}
+stageIn.addEventListener('input',()=>stage(+stageIn.value));
+let playing=null;
+$('#cols-play').addEventListener('click',()=>{clearInterval(playing);let n=0;stage(0);playing=setInterval(()=>{n++;stage(n);if(n>=7)clearInterval(playing);},RM?50:1100);});
+stage(0);watch($('#fig-cols'));
+$('#fig-cols')._onIn=()=>{if(!RM){let n=0;playing=setInterval(()=>{n++;stage(n);if(n>=7)clearInterval(playing);},1100);}};
+
+/* ================= ANOS ================= */
+const YR=[[2021,130581,0],[2022,271494,0],[2023,267280,1247],[2024,427553,1579050],[2025,250135,394822],[2026,11127,17828]];
+const ymax=Math.max(...YR.map(y=>y[1]+y[2]));
+YR.forEach(([y,c,d])=>{const col_=h('div','ycol');col_.setAttribute('role','img');col_.setAttribute('aria-label',`${y}: chikungunya ${c.toLocaleString('pt-BR')}, dengue ${d.toLocaleString('pt-BR')}`);
+  const ic=h('i','seg-c');ic.style.setProperty('--h',c/ymax*100+'%');const id=h('i','seg-d');id.style.setProperty('--h',d/ymax*100+'%');col_.append(ic,id);$('#years').appendChild(col_);
+  $('#ylabs').appendChild(h('div',null,`<b>${y}</b><span class="c">${c.toLocaleString('pt-BR')}</span><br><span class="d">${d.toLocaleString('pt-BR')}</span>`));});
+watch($('#fig-years'));
+
+/* ================= ZIKA ================= */
+const cells=$('#cells');
+[['Dengue','d','21 de 21'],['Chikungunya','c','21 de 21'],['Zika','z','0 de 21']].forEach(([n,k,t],r)=>{cells.appendChild(h('b',null,n));const row=h('div','row '+k);for(let i=0;i<21;i++){const c=h('i');c.style.transitionDelay=RM?'0s':(r*21+i)*14+'ms';row.appendChild(c);}cells.appendChild(row);cells.appendChild(h('span',null,t));});
+
+/* ================= RANKING GENÉRICO ================= */
+function rank(host,items,o){const rh=o.rh||46;host.style.height=items.length*rh+'px';const rows=new Map();
+  items.forEach(it=>{const r=h('div','rk-row');r.innerHTML=`<span class="rk-lab">${it.label}${it.tag?`<small>${it.tag}</small>`:''}</span><span class="rk-track"><i></i></span><span class="rk-val num"></span>`;host.appendChild(r);rows.set(it,r);});
+  let mode=o.mode;
+  function up(m){if(m)mode=m;const live=host.closest('[data-anim]').classList.contains('in');const vals=items.map(it=>[it,o.val(it,mode)]).sort((a,b)=>b[1]-a[1]);const mx=o.max?o.max(mode):vals[0][1];
+    vals.forEach(([it,v],i)=>{const r=rows.get(it);r.style.transform=`translateY(${i*rh}px)`;const b=r.querySelector('i');b.style.width=(live?v/mx*100:0)+'%';b.style.background=o.color(it);r.querySelector('.rk-val').textContent=o.fmt(v);});}
+  up();return up;}
+
+/* Algoritmos */
+const ALG=[{label:'XGBoost',tag:'escolhido',acc:.7394,mf1:.7186,f1c:.6420,revc:.5763},{label:'Random Forest',acc:.7380,mf1:.7157,f1c:.6362,revc:.5650},{label:'Regressão Logística',acc:.7344,mf1:.7136,f1c:.6362,revc:.5727},{label:'SVM linear',tag:'10% do treino',acc:.7331,mf1:.7115,f1c:.6327,revc:.5671},{label:'kNN',tag:'10% do treino',acc:.6955,mf1:.6766,f1c:.5984,revc:.5596},{label:'Naive Bayes',acc:.6715,mf1:.6119,f1c:.4597,revc:.3446}];
+const algUp=rank($('#alg'),ALG,{mode:'mf1',val:(it,m)=>it[m],max:()=>1,color:it=>it.label==='XGBoost'?'var(--ink)':'var(--neutral)',fmt:v=>pt(v,4)});
+$('#fig-alg')._onIn=()=>algUp();watch($('#fig-alg'));
+document.querySelectorAll('#alg-seg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#alg-seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));algUp(b.dataset.m);}));
+
+/* SHAP */
+const SH=[['Artralgia','C',27.92,54.07],['Mês de início','V',12.96,4.53],['Dor retro-orbital','D',9.92,10.43],['Artrite','C',8.52,7.40],['Náusea','D',7.64,3.88],['Cefaleia','D',4.40,3.10],['Exantema','C',4.05,3.01],['Sexo','V',3.72,.98],['Dor nas costas','C',3.00,1.08],['Vômito','D',2.57,1.09],['Situação gestacional','V',2.45,.67],['Febre','D',2.43,1.76],['Mialgia','D',2.35,1.04],['Idade','V',2.12,.26],['Petéquias','C',1.77,1.42],['Leucopenia','D',1.60,1.79],['Prova do laço','D',1.32,1.99]].map(([label,dir,shap,gain])=>({label,dir,shap,gain,tag:dir==='V'?'não clínica':null}));
+const shUp=rank($('#shap'),SH,{mode:'shap',rh:42,val:(it,m)=>it[m],color:it=>it.dir==='C'?'var(--chik)':it.dir==='D'?'var(--dengue)':'var(--neutral)',fmt:v=>pt(v)+'%'});
+$('#fig-shap')._onIn=()=>shUp();watch($('#fig-shap'));
+document.querySelectorAll('#shap-seg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#shap-seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));shUp(b.dataset.m);}));
+
+/* ================= LIMIAR ================= */
+const TH={t:[.50,.60,.67,.72,.75,.80,.83],r:[1,1.5,2,2.5,3,4,5],c:[.5763,.6858,.7595,.8077,.8391,.9072,.9429],d:[.8506,.7592,.6724,.5985,.5392,.3778,.2694],m:[.7186,.7211,.7052,.6831,.6606,.5839,.5187]};
+const SW=720,SH_=320,ml=40,mr=16,mt=14,mb=34,x0=.48,x1=.85;
+const X=v=>ml+(v-x0)/(x1-x0)*(SW-ml-mr),Y=v=>mt+(1-v)*(SH_-mt-mb);
+let svg=`<svg viewBox="0 0 ${SW} ${SH_}" role="img" aria-label="Revocação de chikungunya sobe e de dengue desce conforme o limiar aumenta de 0,50 a 0,83"><g class="grid">`;
+[0,.25,.5,.75,1].forEach(v=>svg+=`<line x1="${ml}" x2="${SW-mr}" y1="${Y(v)}" y2="${Y(v)}"/>`);
+svg+=`</g><g class="axis">`;[0,.25,.5,.75,1].forEach(v=>svg+=`<text x="${ml-8}" y="${Y(v)+4}" text-anchor="end">${v*100}%</text>`);
+TH.t.forEach(v=>svg+=`<text x="${X(v)}" y="${SH_-10}" text-anchor="middle">${pt(v)}</text>`);svg+=`</g>`;
+svg+=`<line x1="${X(.56)}" x2="${X(.56)}" y1="${mt}" y2="${SH_-mb}" stroke="var(--ink)" stroke-dasharray="4 4" stroke-width="1.5"/><text x="${X(.56)+6}" y="${mt+12}" font-size="12" fill="var(--ink)" font-weight="700">0,56 adotado</text>`;
+const pl=(a,c,dash)=>`<polyline class="ln" points="${TH.t.map((t,i)=>X(t)+','+Y(a[i])).join(' ')}" stroke="${c}" ${dash?'stroke-dasharray="7 6"':''}/>`;
+svg+=pl(TH.m,'var(--neutral)')+pl(TH.c,'var(--chik)')+pl(TH.d,'var(--dengue)');
+svg+=`<g id="thr-mk"><line y1="${mt}" y2="${SH_-mb}" stroke="var(--ink)" stroke-width="2"/><circle r="7" fill="var(--chik)" stroke="var(--card)" stroke-width="3" class="mc"/><circle r="7" fill="var(--dengue)" stroke="var(--card)" stroke-width="3" class="md"/><circle r="6" fill="var(--neutral)" stroke="var(--card)" stroke-width="3" class="mm"/></g></svg>`;
+$('#thr-svg').innerHTML=svg;
+const lines=[...document.querySelectorAll('#thr-svg .ln')];
+lines.forEach(l=>{const L=l.getTotalLength?l.getTotalLength():1200;if(!RM){l.style.strokeDasharray=L;l.style.strokeDashoffset=L;}});
+$('#fig-thr')._onIn=()=>lines.forEach(l=>l.style.strokeDashoffset=0);watch($('#fig-thr'));
+const mk=$('#thr-mk');
+function thr(i){const x=X(TH.t[i]);mk.querySelector('line').setAttribute('x1',x);mk.querySelector('line').setAttribute('x2',x);
+  [['.mc',TH.c],['.md',TH.d],['.mm',TH.m]].forEach(([s,a])=>{const c=mk.querySelector(s);c.setAttribute('cx',x);c.setAttribute('cy',Y(a[i]));});
+  $('#thr-read').innerHTML=`<div style="border-color:var(--chik)"><b>${pct(TH.c[i])}</b><span>revocação Chikungunya</span></div><div style="border-color:var(--dengue)"><b>${pct(TH.d[i])}</b><span>revocação Dengue</span></div><div style="border-color:var(--neutral)"><b>${pt(TH.m[i],4)}</b><span>Macro-F1, limiar ${pt(TH.t[i])}, r = ${pt(TH.r[i],1)}</span></div>`;}
+$('#thr').addEventListener('input',e=>thr(+e.target.value));thr(0);
+
+/* ================= EXPLICAÇÕES ================= */
+const CR=[['Cobertura','cita as três atribuições de maior peso',100,95],['Direção','sentido igual ao do SHAP',100,100],['Alucinação de sinal','sinal citado consta da entrada',100,98.3],['Fidelidade numérica','nenhum número inventado',100,100],['Elementos obrigatórios','alerta de apoio à decisão',100,100],['Aprovação integral','os cinco critérios',100,93.3]];
+const crit=$('#crit');CR.forEach(([n,s,r,l],i)=>{crit.appendChild(h('div','lab',`${n}<small>${s}</small>`));
+  crit.appendChild(h('div','cb',`<span class="t"><i class="llm" style="--w:${l}%"></i></span><span>${pt(l,1)}%</span>`));
+  crit.appendChild(h('div','cb',`<span class="t"><i class="ref" style="--w:${r}%"></i></span><span class="muted">${pt(r,1)}%</span>`));
+  if(i<CR.length-1)crit.appendChild(h('div','sp'));});
+const pref=$('#pref');for(let i=0;i<20;i++){const e=h('i',i<16?'y':'');e.style.transitionDelay=RM?'0s':i*45+'ms';pref.appendChild(e);}
+const LK=[['Clareza',5.00,4.95,'p = 1,000'],['Rastreabilidade',5.00,3.80,'p < 0,001'],['Calibração da confiança',4.50,3.15,'p < 0,001']];
+const lik=$('#lik');const P=v=>(v-1)/4*100;
+LK.forEach(([n,l,r,p])=>{lik.appendChild(h('div',null,`<strong style="font-size:15px">${n}</strong><div class="muted" style="font-size:13px">${pt(l)} contra ${pt(r)}</div>`));
+  lik.appendChild(h('div','tr',`<i class="ln" style="left:${P(r)}%;width:${P(l)-P(r)}%"></i><i class="p r" style="left:${P(r)}%"></i><i class="p l" style="left:${P(l)}%"></i>`));
+  lik.appendChild(h('div','pv',p));});
+document.querySelectorAll('[data-anim]').forEach(el=>{if(!el.id||!el._onIn)watch(el)});
+
+/* ================= DEMO ================= */
+const SIG=[['FEBRE','Febre','D',2.43],['MIALGIA','Mialgia','D',2.35],['CEFALEIA','Cefaleia','D',4.40],['EXANTEMA','Exantema','C',4.05],['VOMITO','Vômito','D',2.57],['NAUSEA','Náusea','D',7.64],['DOR_COSTAS','Dor nas costas','C',3.00],['DOR_RETRO','Dor retro-orbital','D',9.92],['CONJUNTVIT','Conjuntivite',null,0],['ARTRITE','Artrite','C',8.52],['ARTRALGIA','Artralgia','C',27.92],['PETEQUIA_N','Petéquias','C',1.77],['LEUCOPENIA','Leucopenia','D',1.60],['LACO','Prova do laço positiva','D',1.32]];
+const COM=[['DIABETES','Diabetes'],['HIPERTENSA','Hipertensão arterial'],['RENAL','Doença renal crônica'],['AUTO_IMUNE','Doença autoimune'],['HEMATOLOG','Doença hematológica'],['HEPATOPAT','Hepatopatia'],['ACIDO_PEPT','Doença ácido-péptica']];
+const mkChip=(host,[k,l])=>{const lab=h('label','chip');lab.innerHTML=`<input type="checkbox" name="${k}"><span>${l}</span>`;host.appendChild(lab);};
+SIG.forEach(s=>mkChip($('#c-sinais'),s));COM.forEach(c=>mkChip($('#c-comorb'),c));
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+MESES.forEach((m,i)=>{const o=h('option',null,m[0].toUpperCase()+m.slice(1));o.value=i+1;$('#f-mes').appendChild(o)});
+const form=$('#form'),res=$('#result');
+const count=()=>{const n=[...form.querySelectorAll('#c-sinais input:checked')].length;$('#count').textContent=n?`${n} ${n>1?'sinais marcados':'sinal marcado'}`:'Nenhum sinal marcado';};
+form.addEventListener('change',count);
+const EMPTY=`<div class="empty"><svg aria-hidden="true"><use href="#i-flask"/></svg><h3 style="color:var(--ink);margin:0">Resultado</h3><p style="margin:0">Marque os sinais do caso ao lado e clique em Analisar o caso.</p><p style="margin:0;font-size:14px">Nada do que você marcar é armazenado.</p></div>`;
+res.innerHTML=EMPTY;
+$('#b-clear').addEventListener('click',()=>{form.reset();count();res.innerHTML=EMPTY;});
+$('#b-ex').addEventListener('click',()=>{form.reset();['FEBRE','CEFALEIA','ARTRALGIA','ARTRITE','EXANTEMA'].forEach(k=>form.querySelector(`[name=${k}]`).checked=true);$('#f-idade').value=42;$('#f-sexo').value='F';$('#f-gest').value='5';$('#f-mes').value=8;count();});
+form.addEventListener('submit',async e=>{e.preventDefault();const go=$('#b-go');go.disabled=true;
+  const steps=['Classificando o caso','Calculando os fatores que mais pesaram (SHAP)','Redigindo a explicação'];
+  res.innerHTML=`<h3>Analisando</h3><ul class="steps">${steps.map(s=>`<li><span class="spin"></span>${s}</li>`).join('')}</ul>`;
+  const lis=[...res.querySelectorAll('.steps li')];
+  for(let i=0;i<lis.length;i++){lis[i].classList.add('on');await new Promise(r=>setTimeout(r,RM?0:650));lis[i].classList.remove('on');lis[i].classList.add('done');}
+  render();go.disabled=false;
+  if(innerWidth<980)res.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});});
+function render(){
+  const on=k=>form.querySelector(`[name=${k}]`).checked;
+  let s=0;const f=[];
+  SIG.forEach(([k,l,dir,w])=>{if(dir&&on(k)){s+=dir==='D'?w:-w;f.push({l:l.toLowerCase(),v:'presente',dir,w});}});
+  if(!on('ARTRALGIA')){s+=6;f.push({l:'artralgia',v:'ausente',dir:'D',w:6});}
+  const pd=1/(1+Math.exp(-s/8)),isD=pd>=.56,pc=isD?pd:1-pd,unc=pc>=.45&&pc<=.55;
+  const cls=isD?'Dengue':'Chikungunya',k=isD?'d':'c';
+  f.sort((a,b)=>b.w-a.w);const top=f.slice(0,6);
+  const peso=w=>w>=8?3:w>=3?2:1,pn=['','baixo','médio','alto'];
+  const names=top.slice(0,3).map(x=>`a ${x.v==='ausente'?'ausência':'presença'} de ${x.l}, que ${x.dir==='D'?'nesta base aparece com mais frequência em casos de dengue':'nesta base aparece com mais frequência em casos de chikungunya'}`.replace('ausência de artralgia, que nesta base aparece com mais frequência em casos de dengue','ausência de artralgia, sinal típico da chikungunya, o que favorece dengue'));
+  const expl=`Nesta simulação, a classificação apontou ${cls.toLowerCase()}, com ${pt(pc*100,0)}% de probabilidade. ${names.length?'Pesaram sobretudo '+names.join('; ')+'.':''} ${unc?'As duas doenças estão praticamente empatadas neste caso, e a distinção é incerta. ':''}Este resultado é apoio à decisão e não substitui a avaliação médica nem a conduta das diretrizes clínicas.`;
+  res.innerHTML=`<div class="reveal" id="rv">
+    <div class="badge">Prévia de interface: números e texto ilustrativos, gerados por uma regra simples no navegador. Na versão final, tudo vem do modelo no servidor.</div>
+    <div class="muted" style="font-size:14px">Classificação</div>
+    <div class="res-cls ${unc?'u':k}">${cls}</div>
+    <div><div class="pbar" role="img" aria-label="Dengue ${pt(pd*100,0)}%, Chikungunya ${pt((1-pd)*100,0)}%"><i class="pd" style="width:0"></i><i class="band"></i><i class="thm"></i></div>
+    <div class="plabs num"><span class="d">Dengue ${pt(pd*100,0)}%</span><span class="c">${pt((1-pd)*100,0)}% Chikungunya</span></div>
+    <div class="pnote">Faixa hachurada: indecisão, de 45% a 55%. Traço: limiar de 0,56.</div>
+    ${unc?'<div class="warn">As duas doenças estão praticamente empatadas neste caso. A classificação não deve orientar conduta sozinha.</div>':''}</div>
+    <div><h3 style="font-size:18px;margin:24px 0 0">O que pesou</h3>
+    <ul class="attr">${top.map(x=>`<li><span>${x.l[0].toUpperCase()+x.l.slice(1)} ${x.v}<span class="muted" style="font-size:12px"> (clínica)</span></span><span class="to ${x.dir==='D'?'d':'c'}">favorece ${x.dir==='D'?'Dengue':'Chikungunya'}</span><span class="w" aria-label="peso ${pn[peso(x.w)]}">${[1,2,3].map(j=>`<i class="${j<=peso(x.w)?'on '+(x.dir==='D'?'d':'c'):''}"></i>`).join('')}<span class="muted" style="font-size:12px;margin-left:6px">peso ${pn[peso(x.w)]}</span></span></li>`).join('')}</ul></div>
+    <div><p class="expl">${expl}</p><div class="origin"><svg width="16" height="16" aria-hidden="true"><use href="#i-flask"/></svg>Redigida pelo modelo de linguagem e aprovada na verificação (simulado)</div></div>
+  </div>`;
+  const rv=$('#rv');requestAnimationFrame(()=>{rv.classList.add('go');[...rv.children].forEach((c,i)=>c.style.transitionDelay=RM?'0s':i*150+'ms');setTimeout(()=>{const b=rv.querySelector('.pd');if(b)b.style.width=pd*100+'%';},RM?0:150);});
+}
+})();
+</script>
+</body>
+</html>

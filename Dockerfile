@@ -1,3 +1,13 @@
+# Estágio 1: build estático do frontend (Astro)
+FROM node:22-alpine AS frontend
+
+WORKDIR /build
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+# Estágio 2: API (FastAPI) servindo o build
 FROM python:3.12-slim
 
 WORKDIR /srv
@@ -6,7 +16,7 @@ COPY api/requirements.txt api/requirements.txt
 RUN pip install --no-cache-dir -r api/requirements.txt
 
 COPY api/ api/
-COPY app/ app/
+COPY --from=frontend /build/dist/ frontend/dist/
 COPY modelo/ modelo/
 
 ENV AMBIENTE=producao

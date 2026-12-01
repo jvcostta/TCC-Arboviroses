@@ -1,0 +1,17 @@
+---
+// Termo técnico com explicação curta. Usa o atributo nativo popover
+// (sem JavaScript, sem estilo inline): clique ou Enter abre, Esc ou clique fora fecha.
+import { termosTecnicos, termosClinicos, type ChaveTecnica, type ChaveClinica } from '../data/glossario';
+
+interface Props {
+  t: ChaveTecnica | ChaveClinica;
+}
+const { t } = Astro.props;
+const v = (termosTecnicos as Record<string, { termo: string; texto: string }>)[t]
+  ?? (termosClinicos as Record<string, { termo: string; texto: string }>)[t];
+// id único por ocorrência no build
+const g = globalThis as unknown as { __termoN?: number };
+g.__termoN = (g.__termoN ?? 0) + 1;
+const id = `termo-${String(t).toLowerCase()}-${g.__termoN}`;
+---
+<button type="button" class="termo" popovertarget={id} aria-haspopup="dialog"><slot /></button><span popover id={id} class="glossa" role="dialog" aria-label={v.termo}><strong>{v.termo}</strong><span class="glossa-txt">{v.texto}</span><button type="button" class="glossa-fecha" popovertarget={id} popovertargetaction="hide">Fechar</button></span>

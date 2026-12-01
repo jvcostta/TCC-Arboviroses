@@ -46,6 +46,10 @@ app.add_middleware(
 @app.middleware("http")
 async def cabecalhos_seguranca(request: Request, call_next):
     resposta = await call_next(request)
+    # o navegador sempre revalida HTML/CSS/JS: evita combinar uma página
+    # nova com um script antigo em cache (que quebra a ficha)
+    if not request.url.path.startswith("/api/"):
+        resposta.headers["Cache-Control"] = "no-cache"
     resposta.headers["X-Content-Type-Options"] = "nosniff"
     resposta.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     resposta.headers["Permissions-Policy"] = (
@@ -165,10 +169,10 @@ async def _processa(pedido: PedidoAnalise) -> dict:
     }
 
 
-# frontend: três páginas em URLs limpas, mais os arquivos estáticos que
-# elas referenciam (css/js/assets). O site é estático; estas rotas só
-# servem o arquivo certo, sem template nem estado no servidor.
-_DIR_FRONTEND = os.path.join(config.BASE_DIR, "app")
+# frontend: build estático do Astro (frontend/dist). Três páginas em URLs
+# limpas, mais /_astro (CSS, JS e fontes com hash). Estas rotas só servem
+# o arquivo certo, sem template nem estado no servidor.
+_DIR_FRONTEND = os.path.join(config.BASE_DIR, "frontend", "dist")
 
 
 @app.get("/", include_in_schema=False)
@@ -178,14 +182,17 @@ async def pagina_inicio():
 
 @app.get("/equipe", include_in_schema=False)
 async def pagina_equipe():
-    return FileResponse(os.path.join(_DIR_FRONTEND, "equipe.html"))
+    return FileResponse(os.path.join(_DIR_FRONTEND, "equipe", "index.html"))
 
 
 @app.get("/testar", include_in_schema=False)
 async def pagina_testar():
-    return FileResponse(os.path.join(_DIR_FRONTEND, "testar.html"))
+    return FileResponse(os.path.join(_DIR_FRONTEND, "testar", "index.html"))
 
 
-app.mount("/css", StaticFiles(directory=os.path.join(_DIR_FRONTEND, "css")), name="css")
-app.mount("/js", StaticFiles(directory=os.path.join(_DIR_FRONTEND, "js")), name="js")
-app.mount("/assets", StaticFiles(directory=os.path.join(_DIR_FRONTEND, "assets")), name="assets")
+@app.get("/favicon.svg", include_in_schema=False)
+async def favicon():
+    return FileResponse(os.path.join(_DIR_FRONTEND, "favicon.svg"))
+
+
+app.mount("/_astro", StaticFiles(directory=os.path.join(_DIR_FRONTEND, "_astro")), name="astro")

@@ -1,0 +1,126 @@
+---
+import Termo from '../Termo.astro';
+import Figura from '../charts/Figura.astro';
+import { prevalencia, origem } from '../../data/resultados';
+import { pct } from '../../lib/formato';
+
+const freq = [...prevalencia].sort((a, b) => Math.max(b.dengue, b.chik) - Math.max(a.dengue, a.chik));
+const sep = [...prevalencia].sort((a, b) => Math.abs(b.dengue - b.chik) - Math.abs(a.dengue - a.chik));
+const posFreq = new Map(freq.map((s, i) => [s.sinal, i]));
+const posSep = new Map(sep.map((s, i) => [s.sinal, i]));
+---
+<section class="sec" id="problema" aria-labelledby="h-problema">
+  <div class="wrap divide">
+    <div>
+      <h2 id="h-problema">Duas doenças, quase os mesmos sintomas</h2>
+      <p class="prose">
+        Na triagem, dengue e chikungunya chegam com quadros parecidos. Febre, dor de cabeça e dor no
+        corpo são os sinais mais comuns nas duas e, justamente por isso, os que menos ajudam a
+        separá-las: a diferença entre as doenças fica abaixo de 8 pontos percentuais.
+      </p>
+      <p class="prose">
+        A distinção aparece nas articulações. A <Termo t="ARTRALGIA">artralgia</Termo> está em metade dos casos de chikungunya
+        e em um de cada seis casos de dengue.
+      </p>
+    </div>
+
+    <Figura id="fig-halteres" titulo="Prevalência dos sinais por doença" descricao="Percentual de registros da classe com o sinal presente." origem={origem.treinoEda}>
+      <div slot="controles" class="seg" role="group" aria-label="Ordenar os sinais" data-halteres-ordem>
+        <button type="button" data-valor="freq" aria-pressed="true">Mais frequentes</button>
+        <button type="button" data-valor="sep" aria-pressed="false">Que mais separam</button>
+      </div>
+      <div class="legenda">
+        <span class="chave"><i class="marca dengue"></i>Dengue</span>
+        <span class="chave"><i class="marca chik"></i>Chikungunya</span>
+      </div>
+      <div class="hal" data-css={`--n:${prevalencia.length}`}>
+        <div class="hal-eixo num" aria-hidden="true">
+          {[0, 25, 50, 75, 100].map((v) => <span data-css={`--x:${v}`}>{v}%</span>)}
+        </div>
+        <ol class="hal-linhas">
+          {prevalencia.map((s) => {
+            const lo = Math.min(s.dengue, s.chik), hi = Math.max(s.dengue, s.chik);
+            return (
+              <li
+                class="hal-linha"
+                data-pos-freq={posFreq.get(s.sinal)}
+                data-pos-sep={posSep.get(s.sinal)}
+                data-css={`--i:${posFreq.get(s.sinal)};--d:${s.dengue};--c:${s.chik};--lo:${lo};--hi:${hi}`}
+              >
+                <span class="hal-rot">{s.sinal}</span>
+                <span class="hal-trilho">
+                  <i class="hal-liga"></i>
+                  <i class="hal-ponto dengue"></i>
+                  <i class="hal-ponto chik"></i>
+                  <span class="hal-v dengue num"><span class="sr">Dengue </span>{pct(s.dengue)}</span>
+                  <span class="hal-v chik num"><span class="sr">Chikungunya </span>{pct(s.chik)}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <Fragment slot="legenda">
+        Eixo de 0% a 100%. Cada linha mostra os dois valores escritos: dengue acima, chikungunya abaixo.
+      </Fragment>
+    </Figura>
+  </div>
+</section>
+
+<script>
+  import { seletor } from '../../lib/graficos';
+  const fig = document.getElementById('fig-halteres');
+  if (fig) {
+    const linhas = [...fig.querySelectorAll<HTMLElement>('.hal-linha')];
+    const lista = fig.querySelector('.hal-linhas');
+    seletor(fig.querySelector('[data-halteres-ordem]'), (modo) => {
+      const chave = modo === 'sep' ? 'posSep' : 'posFreq';
+      linhas.forEach((l) => l.style.setProperty('--i', l.dataset[chave] ?? '0'));
+      [...linhas].sort((a, b) => Number(a.dataset[chave]) - Number(b.dataset[chave])).forEach((l) => lista?.appendChild(l));
+    });
+  }
+</script>
+
+<style>
+  .hal { --rh: 58px; --lab: 150px; }
+  .hal-eixo { position: relative; height: 22px; margin-left: var(--lab); font-size: 12px; color: var(--muted); }
+  .hal-eixo span { position: absolute; left: calc(var(--x) * 1%); transform: translateX(-50%); }
+  .hal-eixo span:first-child { transform: none; }
+  .hal-eixo span:last-child { transform: translateX(-100%); }
+  .hal-linhas { position: relative; list-style: none; margin: 0; padding: 0; height: calc(var(--n) * var(--rh)); }
+  .hal-linha {
+    position: absolute; inset: 0 0 auto; height: var(--rh);
+    display: grid; grid-template-columns: var(--lab) 1fr; align-items: center;
+    transform: translateY(calc(var(--i) * var(--rh)));
+    transition: transform .7s var(--ease-out);
+  }
+  .hal-rot { font-weight: 600; font-size: 15px; padding-right: 12px; }
+  .hal-trilho { position: relative; height: var(--rh); }
+  .hal-trilho::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); }
+  .hal-liga {
+    position: absolute; top: calc(50% - 2px); height: 4px; border-radius: 2px; background: var(--neutral); opacity: .5;
+    left: calc(var(--lo) * 1%); width: calc((var(--hi) - var(--lo)) * 1%);
+    transition: left 1s var(--ease-out), width 1s var(--ease-out);
+  }
+  .hal-ponto {
+    position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%;
+    transform: translate(-50%, -50%); border: 2.5px solid var(--card);
+    transition: left 1s var(--ease-out);
+  }
+  .hal-ponto.dengue { background: var(--dengue); left: calc(var(--d) * 1%); }
+  .hal-ponto.chik { background: var(--chik); left: calc(var(--c) * 1%); }
+  .hal-v { position: absolute; font-size: 12px; font-weight: 600; white-space: nowrap; transform: translateX(-50%); transition: left 1s var(--ease-out); }
+  .hal-v.dengue { top: 1px; color: var(--dengue); left: calc(var(--d) * 1%); }
+  .hal-v.chik { bottom: 1px; color: var(--chik); left: calc(var(--c) * 1%); }
+
+  [data-anim]:not(.in) .hal-ponto, [data-anim]:not(.in) .hal-v { left: 0; }
+  [data-anim]:not(.in) .hal-liga { left: 0; width: 0; }
+
+  @media (max-width: 640px) {
+    .hal { --lab: 96px; }
+    .hal-rot { font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hal-linha, .hal-liga, .hal-ponto, .hal-v { transition: none; }
+  }
+</style>

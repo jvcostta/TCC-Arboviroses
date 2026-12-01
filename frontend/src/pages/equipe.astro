@@ -1,0 +1,68 @@
+---
+import Base from '../layouts/Base.astro';
+import { base } from '../data/resultados';
+import { inteiro } from '../lib/formato';
+
+const pessoas = [
+  { iniciais: 'JV', nome: 'João Victor Costa Andrade', papel: 'Autor' },
+  { iniciais: 'GP', nome: 'Prof. Dr. Glauco Vitor Pedrosa', papel: 'Orientador' },
+];
+---
+<Base pagina="equipe" titulo="Equipe · Triagem de Arboviroses" descricao="Autor, orientador e instituição do trabalho de conclusão de curso sobre triagem de dengue e chikungunya.">
+  <section class="sec equipe" aria-labelledby="h-equipe">
+    <div class="wrap">
+      <h1 id="h-equipe">Equipe</h1>
+      <p class="prose">
+        Trabalho de conclusão de curso da Universidade de Brasília, Faculdade do Gama (FGA), 2026.
+      </p>
+
+      <ul class="pessoas">
+        {pessoas.map((p) => (
+          <li class="pessoa">
+            <span class="avatar" aria-hidden="true">{p.iniciais}</span>
+            <div>
+              <h2>{p.nome}</h2>
+              <p>{p.papel}</p>
+              <p>Universidade de Brasília, FGA</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div class="fonte">
+        <h2>Dados</h2>
+        <p class="prose">
+          Os {inteiro(base.uniao)} registros vêm do Sistema de Informação de Agravos de Notificação (SINAN),
+          publicados no <a href="https://dadosabertos.saude.gov.br/dataset?groups=arboviroses" rel="noopener">portal de Dados Abertos do Ministério da Saúde</a>,
+          grupo arboviroses.
+        </p>
+        <p class="aviso">Instrumento de pesquisa acadêmica. Apoio à decisão. Não substitui avaliação médica.</p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .equipe { padding-top: calc(var(--header-h) + clamp(48px, 8vw, 96px)); border-top: 0; }
+  h1 { font-size: var(--fs-h2); line-height: 1; letter-spacing: -.03em; font-weight: 800; margin: 0 0 24px; }
+  .prose { margin: 0; }
+  .pessoas { list-style: none; padding: 0; margin: clamp(40px, 6vw, 64px) 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .pessoa {
+    display: grid; grid-template-columns: 72px 1fr; gap: 20px; align-items: center;
+    padding: 28px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+  }
+  .avatar {
+    width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--bg2); border: 1.5px solid var(--line-strong); font-weight: 800; font-size: 24px;
+  }
+  .pessoa h2 { margin: 0; font-size: var(--fs-h3); line-height: 1.15; letter-spacing: -.015em; }
+  .pessoa p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  .fonte { margin-top: clamp(56px, 8vw, 96px); }
+  .fonte h2 { margin: 0 0 12px; font-size: var(--fs-h3); }
+  .aviso { margin: 16px 0 0; color: var(--muted); font-size: 15px; }
+  @media (max-width: 760px) {
+    .pessoas { grid-template-columns: 1fr; }
+    .pessoa { grid-template-columns: 56px 1fr; padding: 20px; }
+    .avatar { width: 56px; height: 56px; font-size: 19px; }
+  }
+</style>

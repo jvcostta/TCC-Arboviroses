@@ -1,0 +1,156 @@
+---
+import Termo from '../Termo.astro';
+import Figura from '../charts/Figura.astro';
+import { pipeline, verificacao, verificacaoResumo as vr, humana, notas, origem } from '../../data/resultados';
+import { decimal, pct } from '../../lib/formato';
+
+const P = (v: number) => ((v - 1) / 4) * 100; // escala de 1 a 5 em %
+---
+<section class="sec" id="explicacoes" aria-labelledby="h-expl">
+  <div class="wrap">
+    <h2 id="h-expl">Do SHAP a um texto que se pode ler</h2>
+    <p class="prose">
+      As oito atribuições de maior peso viram um texto em português, escrito por um modelo de linguagem de
+      pesos abertos. O texto não recebe os valores numéricos do SHAP: quando recebia, o modelo os copiava, e
+      proibir por instrução não bastou.
+    </p>
+
+    <ol class="pipe bloco">
+      {pipeline.map((p, i) => (
+        <li><span class="pipe-n num">{i + 1}</span><h3>{p.titulo}</h3><p>{p.texto}</p></li>
+      ))}
+    </ol>
+
+    <div class="divide igual bloco">
+      <Figura titulo={`Verificação de ${vr.total} explicações`} descricao="Porcentagem aprovada em cada critério, contra um gerador determinístico de frases fixas." origem={origem.explicacoes}>
+        <div class="legenda">
+          <span class="chave"><i class="marca ink"></i>Modelo de linguagem</span>
+          <span class="chave"><i class="marca vazado"></i>Referência determinística</span>
+        </div>
+        <dl class="crit num">
+          {verificacao.map((c) => (
+            <div class="crit-item">
+              <dt>{c.criterio}<small>{c.detalhe}</small></dt>
+              <dd>
+                <span class="crit-l"><span class="crit-t"><i class="llm" data-css={`--w:${c.llm}`}></i></span><span>{pct(c.llm)}</span></span>
+                <span class="crit-l"><span class="crit-t"><i class="ref" data-css={`--w:${c.ref}`}></i></span><span class="muted">{pct(c.ref)}</span></span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <Fragment slot="legenda">
+          Eixo de 0% a 100%. Nenhuma explicação inventou número ou inverteu uma direção. Das quatro reprovações,
+          a auditoria manual achou {vr.falsosPositivos} falsos positivos: {vr.aposAuditoria} de {vr.total} aprovadas.
+          As {vr.falhasReais} falhas reais ({vr.pctFalhas}) omitiram um sinal que pesava por estar ausente.
+        </Fragment>
+      </Figura>
+
+      <Figura titulo="Avaliação humana às cegas" descricao="Em 20 casos pareados, com a ordem dos textos sorteada." origem={origem.humana}>
+        <p class="grande num">{humana.preferencias} de {humana.casos}</p>
+        <p class="muted pref-txt">preferiram a explicação gerada pelo modelo de linguagem</p>
+        <div class="pref" aria-hidden="true">
+          {Array.from({ length: humana.casos }, (_, i) => <i class:list={{ sim: i < humana.preferencias }} data-css={`--k:${i}`}></i>)}
+        </div>
+        <div class="ic num" data-css={`--a:${humana.wilsonMin};--b:${humana.wilsonMax};--p:${humana.pct}`}>
+          <div class="ic-rot ic-topo" aria-hidden="true">
+            <span class="ra">{pct(humana.wilsonMin, 1)}</span><span class="rb">{pct(humana.wilsonMax, 1)}</span>
+          </div>
+          <div class="ic-eixo" aria-hidden="true"><i class="ic-faixa"></i><i class="ic-ponto"></i></div>
+          <div class="ic-rot" aria-hidden="true">
+            <span class="r0">0%</span><span class="r100">100%</span>
+          </div>
+          <p class="cap">
+            Proporção {pct(humana.pct)}; <Termo t="wilson">intervalo de confiança de 95% de Wilson</Termo> de {pct(humana.wilsonMin, 1)} a
+            {' '}{pct(humana.wilsonMax, 1)}; binomial exato p = {humana.p}.
+          </p>
+        </div>
+
+        <h4 class="lik-tit">Notas de 1 a 5</h4>
+        <div class="legenda">
+          <span class="chave"><i class="marca ink"></i>Modelo de linguagem</span>
+          <span class="chave"><i class="marca vazado"></i>Referência</span>
+        </div>
+        <dl class="lik num">
+          {notas.map((n) => (
+            <div class="lik-item">
+              <dt>{n.criterio}<small>{decimal(n.llm)} contra {decimal(n.ref)}, {n.p}</small></dt>
+              <dd class="lik-tr" aria-hidden="true" data-css={`--r:${P(n.ref)};--l:${P(n.llm)}`}>
+                <i class="lik-ln"></i><i class="lik-p ref"></i><i class="lik-p llm"></i>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p class="cap">Escala de 1 a 5. Um único avaliador, o autor; a clareza saturou (39 das 40 notas foram 5).</p>
+      </Figura>
+    </div>
+  </div>
+</section>
+
+<style>
+  .pipe {
+    list-style: none; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0; border-top: 2px solid var(--line-strong);
+  }
+  .pipe li { padding: 18px 16px 0 0; position: relative; }
+  .pipe-n {
+    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+    background: var(--ink); color: var(--bg); font-weight: 700; font-size: 14px; margin-top: -35px;
+  }
+  .pipe h3 { margin: 14px 0 4px; font-size: 17px; }
+  .pipe p { margin: 0; font-size: 14px; color: var(--muted); }
+  @media (max-width: 860px) {
+    .pipe { grid-template-columns: 1fr; border-top: 0; border-left: 2px solid var(--line-strong); }
+    .pipe li { padding: 0 0 18px 28px; }
+    .pipe-n { position: absolute; left: -17px; top: 0; margin: 0; }
+    .pipe h3 { margin-top: 4px; }
+  }
+
+  .crit { margin: 0; display: grid; gap: 14px; }
+  .crit-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px; align-items: center; }
+  .crit dt { font-weight: 600; font-size: 15px; line-height: 1.25; }
+  .crit dt small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .crit dd { margin: 0; display: grid; gap: 4px; }
+  .crit-l { display: grid; grid-template-columns: minmax(0, 1fr) 56px; gap: 8px; align-items: center; font-size: 13px; }
+  .crit-t { position: relative; height: 10px; background: var(--bg2); border-radius: 5px; overflow: hidden; }
+  .crit-t i { position: absolute; inset: 0 auto 0 0; width: calc(var(--w) * 1%); border-radius: 5px; transition: width 1s var(--ease-out); }
+  [data-anim]:not(.in) .crit-t i { width: 0; }
+  .crit-t .llm { background: var(--ink); }
+  .crit-t .ref { background: transparent; box-shadow: inset 0 0 0 2px var(--neutral); }
+  @media (max-width: 480px) { .crit-item { grid-template-columns: 1fr; } }
+
+  .pref-txt { margin: 6px 0 18px; }
+  .pref { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 4px; }
+  .pref i {
+    display: block; aspect-ratio: 1; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--line-strong);
+    transition: background-color .4s var(--ease-out) calc(var(--k) * 40ms);
+  }
+  .pref i.sim { background: var(--ink); box-shadow: none; }
+  [data-anim]:not(.in) .pref i.sim { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+
+  .ic { margin-top: 26px; }
+  .ic-eixo { position: relative; height: 18px; }
+  .ic-eixo::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: var(--line-strong); }
+  .ic-faixa { position: absolute; top: 3px; bottom: 3px; left: calc(var(--a) * 1%); width: calc((var(--b) - var(--a)) * 1%); background: color-mix(in srgb, var(--ink) 22%, transparent); border-radius: 6px; }
+  .ic-ponto { position: absolute; top: 50%; left: calc(var(--p) * 1%); width: 14px; height: 14px; border-radius: 50%; background: var(--ink); transform: translate(-50%, -50%); }
+  .ic-rot { position: relative; height: 20px; font-size: 12px; color: var(--muted); }
+  .ic-rot span { position: absolute; top: 2px; transform: translateX(-50%); }
+  .ic-rot .r0 { left: 0; transform: none; }
+  .ic-rot .ra { left: calc(var(--a) * 1%); }
+  .ic-rot .rb { left: calc(var(--b) * 1%); }
+  .ic-rot .r100 { right: 0; transform: none; }
+  .ic .cap { margin-top: 8px; }
+  .ic-topo span { top: auto; bottom: 2px; }
+
+  .lik-tit { margin: 30px 0 10px; font-size: 18px; }
+  .lik { margin: 0; display: grid; gap: 14px; }
+  .lik-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center; }
+  .lik dt { font-weight: 600; font-size: 15px; }
+  .lik dt small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .lik-tr { margin: 0 8px; position: relative; height: 22px; }
+  .lik-tr::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line-strong); }
+  .lik-ln { position: absolute; top: calc(50% - 2px); height: 4px; background: var(--neutral); opacity: .5; left: calc(var(--r) * 1%); width: calc((var(--l) - var(--r)) * 1%); }
+  .lik-p { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; transform: translate(-50%, -50%); }
+  .lik-p.ref { left: calc(var(--r) * 1%); background: var(--card); box-shadow: inset 0 0 0 2px var(--neutral); }
+  .lik-p.llm { left: calc(var(--l) * 1%); background: var(--ink); }
+  @media (prefers-reduced-motion: reduce) { .crit-t i, .pref i { transition: none; } }
+</style>

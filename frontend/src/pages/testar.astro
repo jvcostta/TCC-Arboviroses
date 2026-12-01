@@ -1,0 +1,189 @@
+---
+import Base from '../layouts/Base.astro';
+import Termo from '../components/Termo.astro';
+import { sinaisClinicos, comorbidades, opcoesSexo, opcoesGestacao, meses } from '../data/sinais';
+import { termosClinicos } from '../data/glossario';
+import { avisoTestar, chikPerdidas } from '../data/resultados';
+import '../styles/resultado.css';
+
+const grupos = [
+  { id: 'sinais', legenda: 'Sinais e sintomas', itens: sinaisClinicos },
+  { id: 'comorb', legenda: 'Comorbidades', itens: comorbidades },
+];
+---
+<Base pagina="testar" titulo="Testar o modelo · Triagem de Arboviroses" descricao="Preencha a ficha de um caso e veja a classificação do modelo, as duas probabilidades e os fatores que mais pesaram.">
+  <section class="sec topo-testar" aria-labelledby="h-testar">
+    <div class="wrap">
+      <h1 id="h-testar">Teste o modelo com um caso</h1>
+      <p class="prose">
+        Marque os sinais e os dados do caso. O modelo devolve a classificação, as duas probabilidades, os
+        fatores que mais pesaram e uma explicação escrita. Toque num termo sublinhado ou no ícone ao lado de um
+        sinal para ver o que ele significa.
+      </p>
+      <p class="aviso-topo">Apoio à decisão. Não substitui avaliação médica.</p>
+
+      <div class="instrumento">
+        <form class="fig ficha" id="ficha" novalidate>
+          <a class="pular-dados btn" href="#dados-caso">Pular para os dados do caso</a>
+          {grupos.map((g) => (
+            <fieldset>
+              <legend>{g.legenda}</legend>
+              <ul class="chips" role="list">
+                {g.itens.map((s) => (
+                  <li class="chip-w">
+                    <label class="chip">
+                      <input type="checkbox" name={s.chave} data-sinal={g.id} />
+                      <span>{s.rotulo}</span>
+                    </label>
+                    <button type="button" class="info" popovertarget={`g-${s.chave}`} aria-label={`O que é ${s.rotulo.toLowerCase()}?`}>
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M10 9v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /><circle cx="10" cy="6.2" r="1.1" fill="currentColor" /></svg>
+                    </button>
+                    <span popover id={`g-${s.chave}`} class="glossa" role="dialog" aria-label={termosClinicos[s.chave].termo}>
+                      <strong>{termosClinicos[s.chave].termo}</strong>
+                      <span class="glossa-txt">{termosClinicos[s.chave].texto}</span>
+                      <button type="button" class="glossa-fecha" popovertarget={`g-${s.chave}`} popovertargetaction="hide">Fechar</button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+          ))}
+
+          <fieldset>
+            <legend id="dados-caso" tabindex="-1">Dados do caso</legend>
+            <div class="campos">
+              <label>Idade (anos)
+                <input type="number" name="idade" min="0" max="120" step="1" inputmode="numeric" placeholder="0 a 120" required aria-describedby="erro-idade" />
+                <span class="campo-erro" id="erro-idade" hidden></span>
+              </label>
+              <label>Sexo
+                <select name="sexo" required>
+                  <option value="">Escolha</option>
+                  {opcoesSexo.map((o) => <option value={o.valor}>{o.rotulo}</option>)}
+                </select>
+              </label>
+              <label>Situação gestacional
+                <select name="gestacao" required>
+                  <option value="">Escolha</option>
+                  {opcoesGestacao.map((o) => <option value={o.valor}>{o.rotulo}</option>)}
+                </select>
+              </label>
+              <label>Mês do 1º sintoma
+                <select name="mes" required>
+                  <option value="">Escolha</option>
+                  {meses.map((m, i) => <option value={i + 1}>{m}</option>)}
+                </select>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="erros" role="alert" data-erros hidden></div>
+
+          <div class="acoes">
+            <span class="contagem num" aria-live="polite" data-contagem>Nenhum sinal marcado</span>
+            <button type="button" class="btn" data-exemplo>Usar um exemplo</button>
+            <button type="button" class="btn" data-limpar>Limpar</button>
+            <button type="submit" class="btn primario" data-enviar>Analisar o caso</button>
+          </div>
+        </form>
+
+        <div class="fig resultado" id="resultado" aria-live="polite" aria-busy="false" tabindex="-1" data-resultado>
+          <div class="vazio">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31M14 9.3V1.99M8.5 2h7M14 9.3a6.5 6.5 0 1 1-4 0M5.52 16h12.96" /></svg>
+            <h2>Resultado</h2>
+            <p>Marque os sinais do caso, preencha os dados e clique em Analisar o caso.</p>
+            <p class="vazio-nota">Nada do que você marcar é armazenado.</p>
+          </div>
+        </div>
+      </div>
+
+      <p class="desempenho">
+        No <Termo t="limiar">limiar</Termo> de 0,56 adotado, o modelo acerta {avisoTestar.acuracia056} dos casos do teste reservado
+        e deixa passar {avisoTestar.chikPerdidas056} das chikungunyas ({chikPerdidas.em050} no limiar padrão de 0,50).
+      </p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { iniciaTestar } from '../components/testar/testar';
+  iniciaTestar();
+</script>
+
+<style>
+  .topo-testar { padding-top: calc(var(--header-h) + clamp(48px, 8vw, 96px)); border-top: 0; }
+  h1 { font-size: var(--fs-h2); line-height: 1; letter-spacing: -.03em; font-weight: 800; margin: 0 0 24px; max-width: 16ch; }
+  .prose { margin: 0; }
+  .aviso-topo { margin: 14px 0 0; font-size: 15px; color: var(--muted); }
+
+  .instrumento {
+    margin-top: clamp(40px, 6vw, 64px);
+    display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(20px, 3vw, 40px); align-items: start;
+  }
+  .fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(18px, 2.4vw, 32px); }
+  fieldset { border: 0; margin: 0 0 28px; padding: 0; min-width: 0; }
+  legend { font-weight: 700; font-size: 18px; margin-bottom: 12px; padding: 0; }
+
+  .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip-w { display: inline-flex; align-items: center; }
+  .chip { position: relative; display: inline-flex; cursor: pointer; }
+  .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .chip span {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px 0 14px;
+    border: 1.5px solid var(--line-strong); border-right: 0; border-radius: 999px 0 0 999px;
+    font-size: 15px; background: var(--card); transition: background-color .15s, color .15s;
+  }
+  .chip input:checked + span { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+  .chip input:checked + span::before { content: ""; width: 7px; height: 12px; margin-right: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-2px); }
+  .chip input:focus-visible + span { outline: 2.5px solid var(--ink); outline-offset: 3px; }
+  .chip:hover span { background: var(--bg2); }
+  .chip:hover input:checked + span { background: color-mix(in srgb, var(--ink) 88%, var(--bg)); }
+  .info {
+    display: inline-grid; place-items: center; width: 44px; min-height: 44px; padding: 0 4px 0 0;
+    border: 1.5px solid var(--line-strong); border-radius: 0 999px 999px 0;
+    background: var(--card); color: var(--muted); cursor: help;
+  }
+  .info:hover { color: var(--ink); background: var(--bg2); }
+  .info:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 2px; position: relative; z-index: 1; }
+  .info svg { width: 18px; height: 18px; }
+  .chip-w:has(input:checked) .info { border-color: var(--ink); }
+  .campos input::placeholder { color: var(--muted); opacity: 1; }
+
+  .campos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .campos label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+  .campos input, .campos select {
+    font: inherit; font-weight: 400; font-size: 16px; min-height: 46px; padding: 0 12px;
+    border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--ink); width: 100%;
+  }
+  .campos [aria-invalid="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+  .campo-erro { font-weight: 400; font-size: 13px; }
+  .erros { margin: 0 0 18px; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 10px; font-size: 15px; }
+  .erros ul { margin: 0; padding-left: 18px; }
+
+  .acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
+  .acoes [data-limpar] { border-color: transparent; text-decoration: underline; text-underline-offset: .2em; padding: 0 12px; }
+  .pular-dados { position: absolute; left: -9999px; }
+  .pular-dados:focus { position: static; display: inline-block; margin-bottom: 14px; }
+  .contagem { margin-right: auto; font-size: 14px; color: var(--muted); }
+
+  .resultado { position: sticky; top: calc(var(--header-h) + 20px); min-height: 320px; scroll-margin-top: calc(var(--header-h) + 16px); }
+  .resultado:focus { outline: none; }
+  .vazio { display: grid; gap: 10px; justify-items: start; color: var(--muted); }
+  .vazio svg { width: 34px; height: 34px; color: var(--ink); }
+  .vazio h2 { color: var(--ink); margin: 0; font-size: 22px; }
+  .vazio p { margin: 0; }
+  .vazio-nota { font-size: 14px; }
+
+  .desempenho { margin: 28px 0 0; font-size: 14px; color: var(--muted); max-width: 72ch; }
+
+  @media (max-width: 980px) {
+    .instrumento { grid-template-columns: 1fr; }
+    .resultado { position: static; }
+  }
+  @media (max-width: 640px) {
+    .campos { grid-template-columns: 1fr 1fr; }
+    .acoes .btn { flex: 1 1 auto; }
+    .contagem { flex-basis: 100%; }
+  }
+  @media (max-width: 380px) { .campos { grid-template-columns: 1fr; } }
+</style>

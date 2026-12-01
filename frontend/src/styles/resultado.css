@@ -1,0 +1,108 @@
+/* Painel de resultado do /testar. Os elementos são criados pelo testar.ts
+   (sem escopo do Astro), por isso o CSS é global e prefixado por .resultado. */
+
+.resultado .res-tit { margin: 0 0 14px; font-size: 22px; }
+
+/* carregando */
+.resultado .etapas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.resultado .etapas li { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+.resultado .etapas li.ativa { color: var(--ink); font-weight: 600; }
+.resultado .etapas li.feita { color: var(--ink); }
+.resultado .giro {
+  width: 18px; height: 18px; flex: none; border-radius: 50%;
+  border: 2px solid var(--line-strong); border-top-color: transparent;
+}
+.resultado .ativa .giro { border-color: var(--ink); border-top-color: transparent; animation: giro .8s linear infinite; }
+.resultado .feita .giro { border-color: var(--ink); background: var(--ink); }
+@keyframes giro { to { transform: rotate(360deg); } }
+
+/* erro */
+.resultado .res-erro p { margin: 0 0 14px; }
+.resultado .res-espera { font-weight: 700; font-size: 18px; }
+
+/* revelação: única animação do resultado */
+.resultado .revela > * { opacity: 0; transform: translateY(6px); transition: opacity .45s var(--ease-out), transform .45s var(--ease-out); }
+.resultado .revela.in > * { opacity: 1; transform: none; }
+.resultado .revela.in > :nth-child(2) { transition-delay: 60ms; }
+.resultado .revela.in > :nth-child(3) { transition-delay: 120ms; }
+.resultado .revela.in > :nth-child(n + 4) { transition-delay: 180ms; }
+
+.resultado .res-rot { margin: 0; font-size: 14px; color: var(--muted); }
+.resultado .res-classe { margin: 4px 0 6px; font-size: clamp(40px, 5vw, 60px); line-height: 1; letter-spacing: -.03em; font-weight: 800; }
+.resultado .res-classe.dengue { color: var(--dengue); }
+.resultado .res-classe.chik { color: var(--chik); }
+.resultado .res-probs { margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 18px; font-weight: 700; }
+.resultado .res-probs .dengue { color: var(--dengue); }
+.resultado .res-probs .chik { color: var(--chik); }
+
+/* barra de probabilidade: --p = P(dengue) em % */
+.resultado .pbar { position: relative; height: 22px; border-radius: 6px; background: color-mix(in srgb, var(--chik) 22%, var(--bg2)); overflow: hidden; }
+.resultado .pbar-d { position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 1%); background: var(--dengue); transition: width .9s var(--ease-out); }
+.resultado .pbar-faixa {
+  position: absolute; top: 0; bottom: 0; left: 45%; width: 10%;
+  background: repeating-linear-gradient(135deg, var(--incerto) 0 3px, transparent 3px 7px); opacity: .9;
+  box-shadow: inset 2px 0 0 var(--incerto), inset -2px 0 0 var(--incerto);
+}
+.resultado .pbar-limiar { position: absolute; top: -2px; bottom: -2px; left: 56%; width: 3px; margin-left: -1.5px; background: var(--ink); }
+.resultado .pbar-eixo { position: relative; height: 18px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.resultado .pbar-eixo span { position: absolute; top: 0; }
+.resultado .pbar-eixo .e0 { left: 0; }
+.resultado .pbar-eixo .e1 { right: 55%; color: var(--incerto); }
+.resultado .pbar-eixo .e2 { left: 45%; color: var(--incerto); visibility: hidden; }
+.resultado .pbar-eixo .e3 { left: calc(56% + 4px); color: var(--ink); font-weight: 700; }
+.resultado .pbar-eixo .e4 { right: 0; }
+.resultado .pbar-leg { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.resultado .pbar-leg .k-f { color: var(--incerto); }
+
+.resultado .nota-limiar { margin: 14px 0 0; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; font-size: 14px; }
+.resultado .aviso-empate {
+  margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; font-size: 15px; font-weight: 600;
+  border: 1.5px solid var(--incerto); color: var(--ink);
+  background: color-mix(in srgb, var(--incerto) 12%, var(--card));
+}
+
+.resultado .res-bloco { margin-top: 26px; }
+.resultado .res-bloco h3 { margin: 0 0 10px; font-size: 18px; }
+.resultado .attr { list-style: none; margin: 0; padding: 0; }
+.resultado .attr li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center;
+  padding: 10px 0; border-top: 1px solid var(--line);
+}
+.resultado .attr-nome { font-size: 15px; }
+.resultado .attr-nome small { display: block; font-size: 12px; color: var(--muted); }
+.resultado .attr-dir { font-size: 14px; font-weight: 600; text-align: right; }
+.resultado .attr-dir.dengue { color: var(--dengue); }
+.resultado .attr-dir.chik { color: var(--chik); }
+.resultado .attr-peso { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.resultado .marcas { display: inline-flex; gap: 3px; }
+.resultado .marcas i { width: 14px; height: 6px; border-radius: 2px; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.resultado .attr-peso.dengue .marcas i.on { background: var(--dengue); box-shadow: none; }
+.resultado .attr-peso.chik .marcas i.on { background: var(--chik); box-shadow: none; }
+
+.resultado .expl { margin: 0; font-family: var(--font-texto); font-size: 18px; line-height: 1.6; }
+.resultado .origem { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.resultado .verif { margin-top: 12px; font-size: 13px; }
+.resultado .verif p { margin: 0; }
+.resultado .verif ul { margin: 4px 0 0; padding-left: 18px; }
+.resultado .verif-sub { margin-top: 6px !important; color: var(--muted); }
+.resultado .res-aviso { margin: 22px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .resultado .revela > * { opacity: 1; transform: none; transition: none; }
+  .resultado .pbar-d { transition: none; }
+  .resultado .ativa .giro { animation: none; }
+}
+
+/* --- ajustes do critique --- */
+/* empate: a classe perde o tamanho de certeza */
+.resultado .res-classe.incerta { font-size: clamp(30px, 3.6vw, 40px); }
+.resultado .aviso-empate { margin: 0 0 16px; }
+.resultado .aviso-empate p { margin: 0; }
+.resultado .aviso-empate .aviso-sub { margin-top: 8px; font-weight: 400; font-size: 14px; }
+.resultado .nota-limiar { margin: 0 0 16px; }
+/* barra: chikungunya na cor cheia (3:1 contra o painel); limiar com contorno do painel */
+.resultado .pbar { background: var(--chik); }
+.resultado .pbar-limiar { box-shadow: 0 0 0 2px var(--card); }
+/* texto com ressalva: menor, apagado e com a ressalva acima */
+.resultado .expl.ressalva { margin-top: 12px; font-size: 16px; color: var(--muted); padding-left: 14px; border-left: 2px solid var(--line-strong); }
+.resultado .verif.falhou { padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; font-size: 14px; }

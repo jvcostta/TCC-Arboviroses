@@ -1,0 +1,236 @@
+---
+import Figura from '../charts/Figura.astro';
+import { base, porAno, funilColunas, zika, origem } from '../../data/resultados';
+import { inteiro, pct } from '../../lib/formato';
+
+const U = base.uniao;
+const w = (n: number) => (n / U) * 100;
+const etapasRegistros = [
+  {
+    titulo: 'União das três bases', sub: `${base.uniaoColunas} colunas`,
+    segs: [['dengue', base.uniaoDengue], ['chik', base.uniaoChik], ['zika', base.uniaoZika]] as const,
+    linhas: [`<b>${inteiro(U)}</b> registros`, `Dengue ${inteiro(base.uniaoDengue)}`, `Chikungunya ${inteiro(base.uniaoChik)}`, `Zika ${inteiro(base.uniaoZika)}`],
+  },
+  {
+    titulo: 'Balanceada no ETL', sub: `${base.etlColunas} colunas`,
+    segs: [['dengue', base.etlDengue], ['chik', base.etlChik], ['zika', base.etlZika]] as const,
+    linhas: [`<b>${inteiro(base.etl)}</b> registros`, `Dengue ${inteiro(base.etlDengue)}`, `Chikungunya ${inteiro(base.etlChik)}`, `Zika ${inteiro(base.etlZika)}`],
+  },
+  {
+    titulo: 'Base de modelagem', sub: `sem Zika, ${base.variaveis} variáveis + alvo`,
+    segs: [['dengue', base.dengue], ['chik', base.chik]] as const,
+    linhas: [`<b>${inteiro(base.registros)}</b> registros`, `Dengue ${inteiro(base.dengue)} (${pct(base.pctDengue)})`, `Chikungunya ${inteiro(base.chik)} (${pct(base.pctChik)})`],
+  },
+  {
+    titulo: 'Partição 80/20', sub: 'estratificada, random_state 42',
+    segs: [['neutro', base.treino], ['claro', base.teste]] as const,
+    linhas: [`<b>${inteiro(base.treino)}</b> treino`, `<b>${inteiro(base.teste)}</b> teste reservado, avaliado uma única vez`],
+  },
+];
+
+// funil de colunas: 124 marcas, cada uma com a etapa em que sai (ordem fixa e embaralhada no build)
+const marcas: number[] = [];
+funilColunas.forEach((e, i) => { for (let k = 0; k < e.removidas; k++) marcas.push(i); });
+while (marcas.length < funilColunas[0].restantes) marcas.push(99);
+let semente = 7;
+const rng = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
+for (let i = marcas.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [marcas[i], marcas[j]] = [marcas[j], marcas[i]]; }
+const ultima = funilColunas.length - 1;
+
+const maxAno = Math.max(...porAno.map((a) => a.chik + a.dengue));
+const linhasZika = [
+  { nome: 'Dengue', cls: 'dengue', presentes: 21 },
+  { nome: 'Chikungunya', cls: 'chik', presentes: 21 },
+  { nome: 'Zika', cls: 'zika', presentes: 0 },
+];
+---
+<section class="sec" id="dados" aria-labelledby="h-dados">
+  <div class="wrap">
+    <h2 id="h-dados">De <span class="num">{inteiro(base.uniao)}</span> notificações a {base.variaveis} variáveis</h2>
+    <p class="prose">
+      Os dados vêm do Sistema de Informação de Agravos de Notificação, publicado no portal de Dados
+      Abertos do Ministério da Saúde: {base.arquivos} arquivos CSV de dengue (2024 a 2026), chikungunya e
+      zika (2021 a 2026).
+    </p>
+
+    <Figura class="bloco" titulo="Registros em cada etapa" descricao="A dengue foi reduzida por amostragem aleatória sem reposição; chikungunya e zika foram preservadas inteiras. Nenhum dado sintético." origem={origem.uniao}>
+      <div class="legenda">
+        <span class="chave"><i class="marca dengue"></i>Dengue</span>
+        <span class="chave"><i class="marca chik"></i>Chikungunya</span>
+        <span class="chave"><i class="marca vazado"></i>Zika</span>
+        <span class="chave"><i class="marca neutro"></i>Treino</span>
+        <span class="chave"><i class="marca claro"></i>Teste reservado</span>
+      </div>
+      <ol class="funil">
+        {etapasRegistros.map((e) => (
+          <li class="funil-linha">
+            <p class="funil-t">{e.titulo}<small>{e.sub}</small></p>
+            <div class="pilha" aria-hidden="true">
+              {e.segs.map(([cls, n]) => <i class={cls} data-css={`--w:${w(n)}`}></i>)}
+            </div>
+            <p class="funil-n num">{e.linhas.map((l) => <span set:html={l} />)}</p>
+          </li>
+        ))}
+      </ol>
+      <Fragment slot="legenda">
+        Barras na mesma escala, de 0 até os {inteiro(U)} registros da união. Entre a base balanceada e a de
+        modelagem saem os registros de Zika e {base.nulosRemovidos} registros com nulos em campos estruturantes.
+      </Fragment>
+    </Figura>
+
+    <Figura class="bloco" id="fig-colunas" titulo="Colunas: o funil em sete etapas" descricao="Cada marca é uma coluna da união. Avance pelas etapas para ver o que saiu e por quê." origem={origem.uniao}>
+      <button slot="controles" class="btn" type="button" data-col-play>Reproduzir o funil</button>
+      <div class="marcas" aria-hidden="true">
+        {marcas.map((st) => <i data-st={st}></i>)}
+      </div>
+      <div class="col-ctrl">
+        <label for="col-etapa">Etapa do funil: <output class="num" for="col-etapa" data-col-saida>0 de {ultima}</output></label>
+        <input type="range" id="col-etapa" min="0" max={ultima} step="1" value="0" data-col-range />
+      </div>
+      <div aria-live="polite">
+        {funilColunas.map((e, i) => (
+          <div class="col-painel" data-col-p={i} hidden={i !== 0}>
+            <p class="grande num">{e.restantes}<span class="col-unid"> colunas</span></p>
+            <h4>{i ? `Etapa ${i}: ${e.etapa}` : e.etapa}</h4>
+            <p>{i > 0 && <strong class="num">−{e.removidas} colunas. </strong>}{e.motivo}</p>
+            <p>
+              {e.exemplos.length ? <>Exemplos: {e.exemplos.map((c) => <code>{c}</code>)}</> : 'Avance pelas sete etapas de descarte.'}
+              {i === ultima && ' Restam 26 variáveis e o alvo; depois saem a Zika e CS_RACA, e o modelo fica com 25.'}
+            </p>
+          </div>
+        ))}
+      </div>
+    </Figura>
+
+    <div class="divide igual bloco">
+      <Figura titulo="Ano do primeiro sintoma" descricao="A dengue só existe a partir de 2024. Por isso o ano não entrou no modelo: ele denunciaria a classe pelo desenho da coleta." origem={origem.baseEtl}>
+        <div class="legenda">
+          <span class="chave"><i class="marca dengue"></i>Dengue</span>
+          <span class="chave"><i class="marca chik"></i>Chikungunya</span>
+        </div>
+        <ol class="anos">
+          {porAno.map((a) => (
+            <li class="ano">
+              <div class="ano-col" aria-hidden="true">
+                <i class="dengue" data-css={`--h:${(a.dengue / maxAno) * 100}`}></i>
+                <i class="chik" data-css={`--h:${(a.chik / maxAno) * 100}`}></i>
+              </div>
+              <p class="ano-rot num">
+                <b>{a.ano}</b>
+                <span class="chik"><span class="sr">Chikungunya </span>{inteiro(a.chik)}</span>
+                <span class="dengue"><span class="sr">Dengue </span>{inteiro(a.dengue)}</span>
+              </p>
+            </li>
+          ))}
+        </ol>
+        <Fragment slot="legenda">Colunas empilhadas na mesma escala, a partir de 0.</Fragment>
+      </Figura>
+
+      <Figura titulo="O caso da Zika" descricao="Os 21 campos do bloco clínico, por doença." origem="Esquema dos 15 arquivos originais do SINAN">
+        <div class="zk num">
+          {linhasZika.map((l) => (
+            <>
+              <b>{l.nome}</b>
+              <div class:list={['zk-linha', l.cls]} aria-hidden="true">
+                {Array.from({ length: 21 }, (_, i) => <i class:list={{ on: i < l.presentes }} data-css={`--k:${i}`}></i>)}
+              </div>
+              <span>{l.presentes} de 21</span>
+            </>
+          ))}
+        </div>
+        <p class="prose zk-txt">
+          A Zika é notificada por outra ficha, de {zika.colunasFicha} colunas, sem sinais e sintomas. Na união,
+          seus {inteiro(zika.registros)} registros viraram casos “sem sinal algum”, e o modelo aprendeu a
+          reconhecer a ficha vazia: F1 de {zika.f1SemSintoma} sem nenhum sintoma. Com só as variáveis comuns às
+          três bases, o F1 cai para {zika.f1Comuns}. A Zika saiu do escopo.
+        </p>
+      </Figura>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { aoEntrar, reduzMovimento } from '../../lib/graficos';
+  const fig = document.getElementById('fig-colunas');
+  if (fig) {
+    const range = fig.querySelector<HTMLInputElement>('[data-col-range]')!;
+    const saida = fig.querySelector<HTMLOutputElement>('[data-col-saida]')!;
+    const marcas = [...fig.querySelectorAll<HTMLElement>('.marcas i')];
+    const paineis = [...fig.querySelectorAll<HTMLElement>('[data-col-p]')];
+    const max = Number(range.max);
+    let tempo = 0;
+    const etapa = (n: number) => {
+      range.value = String(n);
+      saida.textContent = `${n} de ${max}`;
+      marcas.forEach((m, i) => {
+        const st = Number(m.dataset.st);
+        m.style.setProperty('--atraso', reduzMovimento() ? '0ms' : `${(i % 31) * 8}ms`);
+        m.classList.toggle('saiu', st < n);
+        m.classList.toggle('agora', st === n);
+      });
+      paineis.forEach((p, i) => (p.hidden = i !== n));
+    };
+    const toca = () => {
+      clearInterval(tempo);
+      let n = 0; etapa(0);
+      tempo = window.setInterval(() => { n++; etapa(n); if (n >= max) clearInterval(tempo); }, reduzMovimento() ? 50 : 1100);
+    };
+    range.addEventListener('input', () => { clearInterval(tempo); etapa(Number(range.value)); });
+    fig.querySelector('[data-col-play]')?.addEventListener('click', toca);
+    etapa(0);
+    if (!reduzMovimento()) aoEntrar(fig, toca);
+  }
+</script>
+
+<style>
+  .funil { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+  .funil-linha { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px 20px; align-items: center; }
+  .funil-t { margin: 0; font-weight: 600; font-size: 15px; line-height: 1.25; }
+  .funil-t small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+  .funil-n { grid-column: 2; margin: 0; display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 14px; color: var(--muted); }
+  .funil-n :global(b) { color: var(--ink); }
+  @media (max-width: 640px) {
+    .funil-linha { grid-template-columns: 1fr; }
+    .funil-n { grid-column: 1; }
+  }
+
+  .marcas { display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 4px; margin-bottom: 18px; }
+  .marcas i {
+    display: block; height: 28px; border-radius: 3px; background: var(--neutral);
+    transition: opacity .5s var(--ease-out) var(--atraso, 0ms), transform .5s var(--ease-out) var(--atraso, 0ms), background-color .3s;
+  }
+  .marcas i.agora { background: var(--ink); }
+  .marcas i.saiu { opacity: .14; transform: scaleY(.35); }
+  @media (max-width: 640px) { .marcas { grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; } .marcas i { height: 18px; } }
+  .col-ctrl label { font-size: var(--fs-small); color: var(--muted); }
+  .col-painel h4 { margin: 4px 0 6px; font-size: 18px; }
+  .col-painel p { margin: 6px 0 0; max-width: 70ch; }
+  .col-painel .grande { margin: 12px 0 0; }
+  .col-unid { font-size: 18px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+  .col-painel code { font-size: 13px; background: var(--bg2); padding: 2px 6px; border-radius: 4px; margin-right: 6px; white-space: nowrap; }
+  .col-painel[hidden] { display: none; }
+
+  .anos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: end; }
+  .ano-col { height: 220px; display: flex; flex-direction: column; justify-content: flex-end; border-bottom: 1px solid var(--line-strong); }
+  .ano-col i { display: block; height: calc(var(--h) * 1%); transition: height 1s var(--ease-out); }
+  [data-anim]:not(.in) .ano-col i { height: 0; }
+  .ano-col .dengue { background: var(--dengue); border-radius: 4px 4px 0 0; }
+  .ano-col .chik { background: var(--chik); }
+  .ano-rot { margin: 8px 0 0; font-size: 12px; line-height: 1.35; display: grid; }
+  .ano-rot b { font-size: 14px; }
+  .ano-rot .chik { color: var(--chik); }
+  .ano-rot .dengue { color: var(--dengue); }
+  @media (max-width: 420px) { .ano-rot { font-size: 11px; } .anos { gap: 4px; } }
+
+  .zk { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px 14px; align-items: center; font-size: 14px; }
+  .zk-linha { display: grid; grid-template-columns: repeat(21, minmax(0, 1fr)); gap: 3px; }
+  .zk-linha i {
+    display: block; aspect-ratio: 1; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--line-strong);
+    transition: background-color .4s var(--ease-out) calc(var(--k) * 30ms);
+  }
+  .zk-linha.dengue i.on { background: var(--dengue); box-shadow: none; }
+  .zk-linha.chik i.on { background: var(--chik); box-shadow: none; }
+  [data-anim]:not(.in) .zk-linha i.on { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+  .zk-txt { font-size: 18px !important; margin: 22px 0 0 !important; }
+  @media (prefers-reduced-motion: reduce) { .marcas i, .ano-col i, .zk-linha i { transition: none; } }
+</style>

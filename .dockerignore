@@ -15,3 +15,6 @@ modelo/README.md
 modelo/FEATURES_detalhado.json
 modelo/metadados.json
 modelo/casos_de_verificacao.json
+frontend/node_modules
+frontend/dist
+frontend/.astro

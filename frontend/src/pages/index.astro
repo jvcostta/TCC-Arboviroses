@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Problema from '../components/secoes/Problema.astro';
+import Historia from '../components/secoes/Historia.astro';
+import Dados from '../components/secoes/Dados.astro';
+import Modelo from '../components/secoes/Modelo.astro';
+import Shap from '../components/secoes/Shap.astro';
+import Explicacoes from '../components/secoes/Explicacoes.astro';
+import Limites from '../components/secoes/Limites.astro';
+import '../styles/graficos.css';
+---
+<Base pagina="inicio" titulo="Dengue ou chikungunya? Triagem de arboviroses com IA explicável" descricao="Pesquisa da UnB (FGA, 2026): um modelo classifica o caso suspeito entre dengue e chikungunya a partir da ficha do SINAN e explica a decisão.">
+  <Hero />
+  <Problema />
+  <Historia />
+  <Dados />
+  <Modelo />
+  <Shap />
+  <Explicacoes />
+  <Limites />
+</Base>
+
+<script>
+  import { aplicaCss, observaEntradas } from '../lib/graficos';
+  aplicaCss();
+  observaEntradas();
+</script>

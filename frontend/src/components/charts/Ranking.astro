@@ -1,0 +1,79 @@
+---
+// Barras horizontais ordenadas, com troca de medida. O número fica sempre
+// escrito ao lado da barra; o eixo começa em 0.
+import { decimal, pct } from '../../lib/formato';
+
+export interface ItemRanking {
+  rotulo: string;
+  nota?: string;
+  cor: 'dengue' | 'chik' | 'neutro' | 'ink';
+  valores: Record<string, number>;
+}
+export interface ModoRanking {
+  id: string;
+  rotulo: string;
+  formato: 'dec4' | 'pct2';
+  /** máximo do eixo; sem valor, usa o maior item */
+  max?: number;
+}
+interface Props {
+  id: string;
+  itens: ItemRanking[];
+  modos: ModoRanking[];
+  rotuloControle: string;
+  /** largura da coluna de rótulos */
+  rotuloLargura?: string;
+}
+const { id, itens, modos, rotuloControle, rotuloLargura = '190px' } = Astro.props;
+const inicial = modos[0];
+const fmt = (v: number, m: ModoRanking) => (m.formato === 'dec4' ? decimal(v, 4) : pct(v));
+const maxDe = (m: ModoRanking) => m.max ?? Math.max(...itens.map((i) => i.valores[m.id]));
+const ordenados = [...itens].sort((a, b) => b.valores[inicial.id] - a.valores[inicial.id]);
+const posicao = new Map(ordenados.map((it, i) => [it.rotulo, i]));
+---
+<div class="rk-wrap" data-ranking={id}>
+  {modos.length > 1 && (
+    <div class="seg" role="group" aria-label={rotuloControle} data-ranking-modos>
+      {modos.map((m, i) => (
+        <button type="button" data-valor={m.id} aria-pressed={i === 0 ? 'true' : 'false'}>{m.rotulo}</button>
+      ))}
+    </div>
+  )}
+  <ol class="rk" data-css={`--n:${itens.length};--lab:${rotuloLargura}`}>
+    {itens.map((it) => (
+      <li
+        class="rk-linha"
+        data-css={`--i:${posicao.get(it.rotulo)};--w:${(it.valores[inicial.id] / maxDe(inicial)) * 100}`}
+        {...Object.fromEntries(modos.flatMap((m) => [
+          [`data-v-${m.id}`, String(it.valores[m.id])],
+          [`data-t-${m.id}`, fmt(it.valores[m.id], m)],
+          [`data-w-${m.id}`, String((it.valores[m.id] / maxDe(m)) * 100)],
+        ]))}
+      >
+        <span class="rk-rot">{it.rotulo}{it.nota && <small>{it.nota}</small>}</span>
+        <span class="rk-trilho"><i class:list={['rk-barra', it.cor]}></i></span>
+        <span class="rk-val num" data-rk-valor>{fmt(it.valores[inicial.id], inicial)}</span>
+      </li>
+    ))}
+  </ol>
+</div>
+
+<script>
+  import { seletor } from '../../lib/graficos';
+  document.querySelectorAll<HTMLElement>('[data-ranking]').forEach((raiz) => {
+    const linhas = [...raiz.querySelectorAll<HTMLElement>('.rk-linha')];
+    seletor(raiz.querySelector('[data-ranking-modos]'), (modo) => {
+      const ordem = [...linhas].sort((a, b) => Number(b.dataset[`v${cap(modo)}`]) - Number(a.dataset[`v${cap(modo)}`]));
+      ordem.forEach((l, i) => {
+        l.style.setProperty('--i', String(i));
+        l.style.setProperty('--w', l.dataset[`w${cap(modo)}`] ?? '0');
+        const v = l.querySelector('[data-rk-valor]');
+        if (v) v.textContent = l.dataset[`t${cap(modo)}`] ?? '';
+      });
+      // a ordem visual acompanha a ordem de leitura
+      const lista = raiz.querySelector('.rk');
+      ordem.forEach((l) => lista?.appendChild(l));
+    });
+  });
+  function cap(s: string) { return s.charAt(0).toUpperCase() + s.slice(1); }
+</script>

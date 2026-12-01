@@ -1,0 +1,86 @@
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@fontsource-variable/newsreader/opsz.css";
+@import "./tokens.css";
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--header-h) + 12px); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+::selection { background: var(--ink); color: var(--bg); }
+:focus-visible { outline: 2.5px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+img, svg, canvas { display: block; max-width: 100%; }
+h1, h2, h3 { text-wrap: balance; }
+p, dd, figcaption, li { text-wrap: pretty; }
+
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter); }
+.prose { font-family: var(--font-texto); font-size: var(--fs-prose); line-height: 1.62; max-width: 62ch; }
+.muted { color: var(--muted); }
+.sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.pular {
+  position: absolute; left: 12px; top: -60px; z-index: 50;
+  background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px;
+}
+.pular:focus { top: 12px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 48px; padding: 0 22px; border-radius: 999px;
+  font: inherit; font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer;
+  border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
+  transition: background-color .15s, color .15s;
+}
+.btn:hover { background: var(--bg2); }
+.btn.primario { background: var(--ink); color: var(--bg); }
+.btn.primario:hover { background: color-mix(in srgb, var(--ink) 85%, var(--bg)); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.sec { padding: var(--sec-pad) 0; border-top: 1px solid var(--line); }
+.sec h2 {
+  font-size: var(--fs-h2); line-height: 1; letter-spacing: -.03em; font-weight: 800;
+  margin: 0 0 28px; max-width: 16ch;
+}
+.sec h3 { font-size: var(--fs-h3); line-height: 1.15; letter-spacing: -.015em; margin: 0 0 10px; font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important;
+  }
+}
+
+/* Termo com explicação (componente Termo.astro): sublinhado pontilhado,
+   abre uma explicação curta no meio da tela, via popover nativo. */
+.termo {
+  font: inherit; color: inherit; background: none; border: 0; padding: 10px 0; margin: -10px 0; cursor: help;
+  text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: .2em;
+  text-decoration-color: var(--muted);
+}
+.termo:hover { text-decoration-color: var(--ink); }
+.glossa {
+  margin: auto; max-width: min(92vw, 40ch); padding: 20px 22px 16px;
+  background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius);
+  box-shadow: var(--sombra-pop);
+  font-family: var(--font-ui); font-size: 16px; line-height: 1.5; text-align: left;
+}
+.glossa::backdrop { background: var(--veu); }
+.glossa strong { display: block; font-size: 18px; margin-bottom: 6px; }
+.glossa-txt { display: block; }
+.glossa-fecha {
+  display: block; margin: 14px 0 0 auto; min-height: 40px; padding: 0 16px; border-radius: 999px;
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  background: transparent; color: var(--ink); border: 1.5px solid var(--line-strong);
+}
+.glossa-fecha:hover { background: var(--bg2); }

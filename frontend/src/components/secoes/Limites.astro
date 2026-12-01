@@ -1,0 +1,77 @@
+---
+import { limiares, chikPerdidas } from '../../data/resultados';
+import { decimal } from '../../lib/formato';
+
+const [l050, l056] = limiares;
+const limites = [
+  {
+    titulo: 'Não é diagnóstico',
+    texto: `É apoio à decisão na triagem. Uma acurácia de ${decimal(l056.acuracia, 4)} no limiar adotado (${decimal(l050.acuracia, 4)} no 0,50) não autoriza uso autônomo.`,
+  },
+  {
+    titulo: 'Deixa passar chikungunyas',
+    texto: `Mesmo no limiar adotado, o modelo deixa passar ${chikPerdidas.em056} dos casos de chikungunya (${chikPerdidas.em050} no limiar padrão de 0,50).`,
+  },
+  {
+    titulo: 'Explicações avaliadas no limiar 0,50',
+    texto: 'A verificação automática e a avaliação humana usaram predições no limiar 0,50; o site usa 0,56. O mecanismo da explicação é o mesmo: muda só o rótulo de alguns casos perto da fronteira.',
+  },
+  {
+    titulo: 'Correção clínica não avaliada',
+    texto: 'As explicações são fiéis ao modelo; sua adequação clínica exigiria avaliadores da área da saúde.',
+  },
+  {
+    titulo: 'Dados retrospectivos',
+    texto: 'Notificações compulsórias, sem validação prospectiva em serviço.',
+  },
+  {
+    titulo: 'Avaliação humana pequena',
+    texto: 'Um avaliador, 20 casos pareados e cegamento imperfeito: os textos diferem em extensão.',
+  },
+  {
+    titulo: 'Zika fora do escopo',
+    texto: 'Os dados atuais do SINAN não trazem o bloco clínico da Zika.',
+  },
+];
+---
+<section class="sec" id="limites" aria-labelledby="h-limites">
+  <div class="wrap">
+    <h2 id="h-limites">O que este trabalho não afirma</h2>
+    <ul class="lims bloco">
+      {limites.map((l) => (
+        <li><h3>{l.titulo}</h3><p>{l.texto}</p></li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<section class="sec chamada" aria-labelledby="h-chamada">
+  <div class="wrap chamada-in">
+    <div>
+      <h2 id="h-chamada">Teste o modelo com um caso</h2>
+      <p class="prose">
+        Marque os sinais de um caso suspeito e veja a classificação, as duas probabilidades, os fatores que
+        mais pesaram e a explicação em português. Nada do que você marcar é armazenado.
+      </p>
+      <p class="chamada-aviso">Apoio à decisão. Não substitui avaliação médica.</p>
+    </div>
+    <a class="btn primario" href="/testar">Testar o modelo</a>
+  </div>
+</section>
+
+<style>
+  .lims {
+    list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 36px 40px; margin-top: 40px;
+  }
+  .lims li { border-top: 2px solid var(--ink); padding-top: 16px; }
+  /* o sétimo item fecha a grade em linha inteira, sem sobrar sozinho */
+  .lims li:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+  @media (max-width: 980px) { .lims { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lims li:last-child:nth-child(3n + 1) { grid-column: auto; } .lims li:last-child:nth-child(2n + 1) { grid-column: 1 / -1; } }
+  @media (max-width: 600px) { .lims { grid-template-columns: 1fr; } }
+  .lims h3 { font-size: 20px !important; margin: 0 0 8px !important; }
+  .lims p { margin: 0; font-family: var(--font-texto); font-size: 18px; line-height: 1.5; }
+  .chamada-in { display: flex; flex-wrap: wrap; gap: 28px 64px; align-items: flex-end; justify-content: space-between; }
+  .chamada .prose { margin: 0; }
+  .chamada-aviso { margin: 14px 0 0; color: var(--muted); font-size: 15px; }
+</style>

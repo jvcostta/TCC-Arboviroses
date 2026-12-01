@@ -1,0 +1,84 @@
+---
+import Termo from '../Termo.astro';
+import { linhaDoTempo } from '../../data/resultados';
+---
+<section class="sec" id="historia" aria-labelledby="h-historia">
+  <div class="wrap">
+    <h2 id="h-historia">Um 0,97 que era bom demais</h2>
+    <p class="prose">
+      A primeira versão do trabalho chegava a 0,97 de acurácia. Investigar esse número levou a dois
+      <Termo t="vazamento">vazamentos de informação</Termo>, a uma doença fora do escopo e ao modelo atual. Selecione cada etapa.
+    </p>
+    <div class="tl bloco" data-tl>
+      <ol class="tl-lista">
+        {linhaDoTempo.map((t, i) => (
+          <li>
+            <button type="button" aria-current={i === 0 ? 'step' : undefined} aria-controls={`tl-p${i}`} data-tl-i={i}>
+              <b class="num">{i + 1}</b><span>{t.titulo}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div class="fig tl-painel" aria-live="polite">
+        {linhaDoTempo.map((t, i) => (
+          <div id={`tl-p${i}`} class="tl-conteudo" hidden={i !== 0}>
+            <p class="tl-passo">Etapa {i + 1} de {linhaDoTempo.length}</p>
+            <h3>{t.titulo}</h3>
+            <p class="grande num">{t.valor}</p>
+            <p class="tl-rot">{t.rotulo}</p>
+            <p class="prose">{t.texto}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const tl = document.querySelector<HTMLElement>('[data-tl]');
+  if (tl) {
+    const bs = [...tl.querySelectorAll<HTMLButtonElement>('[data-tl-i]')];
+    const ps = [...tl.querySelectorAll<HTMLElement>('.tl-conteudo')];
+    const mostra = (i: number) => {
+      bs.forEach((b, j) => (j === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
+      ps.forEach((p, j) => (p.hidden = j !== i));
+    };
+    bs.forEach((b, i) => {
+      b.addEventListener('click', () => mostra(i));
+      b.addEventListener('keydown', (e) => {
+        const alvo = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : -1;
+        if (alvo >= 0 && alvo < bs.length) { e.preventDefault(); bs[alvo].focus(); mostra(alvo); }
+      });
+    });
+  }
+</script>
+
+<style>
+  .tl { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
+  .tl-lista { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--line-strong); }
+  .tl-lista button {
+    position: relative; display: grid; grid-template-columns: 36px 1fr; gap: 8px; align-items: baseline;
+    width: 100%; min-height: 44px; padding: 11px 12px 11px 0; text-align: left;
+    font: inherit; color: var(--muted); background: none; border: 0; cursor: pointer;
+  }
+  .tl-lista button::before {
+    content: ""; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--bg); border: 2px solid var(--line-strong); transform: translateY(-50%);
+  }
+  .tl-lista b { font-weight: 500; font-size: 14px; text-align: right; padding-right: 4px; }
+  .tl-lista button:hover { color: var(--ink); }
+  .tl-lista button[aria-current] { color: var(--ink); font-weight: 600; }
+  .tl-lista button[aria-current]::before { background: var(--ink); border-color: var(--ink); }
+  .tl-painel { position: sticky; top: calc(var(--header-h) + 32px); }
+  .tl-passo { margin: 0; font-size: var(--fs-small); color: var(--muted); }
+  .tl-conteudo h3 { margin-top: 6px; }
+  .tl-conteudo .grande { margin: 8px 0 6px; }
+  .tl-rot { margin: 0; color: var(--muted); }
+  .tl-conteudo .prose { margin-top: 22px; font-size: 19px; }
+  .tl-conteudo[hidden] { display: none; }
+  @media (max-width: 860px) {
+    .tl { grid-template-columns: 1fr; }
+    /* no celular o painel vem antes da lista, para a resposta ficar à vista */
+    .tl-painel { position: static; order: -1; }
+  }
+</style>

@@ -1,0 +1,144 @@
+---
+import { base } from '../data/resultados';
+import { virus, vetor } from '../data/virus';
+import { pct } from '../lib/formato';
+
+const fichas = (['dengue', 'chik'] as const).map((id) => ({ id, ...virus[id] }));
+---
+<section
+  class="hero"
+  id="inicio"
+  aria-labelledby="h-hero"
+  data-hero
+  data-prop-dengue={base.pctDengue / 100}
+  data-rotulo-dengue={virus.dengue.rotuloCurto}
+  data-rotulo-chik={virus.chik.rotuloCurto}
+>
+  <canvas class="hero-cena" aria-hidden="true" data-cena></canvas>
+  <div class="hero-inner">
+    <div class="hero-texto" data-evitar>
+      <h1 id="h-hero"><span>Dengue</span><span>ou chikun&shy;gunya?</span></h1>
+      <p class="lede">
+        Um modelo de aprendizado de máquina classifica o caso suspeito a partir dos sinais
+        registrados no SINAN e explica, em português, em que se apoiou.
+      </p>
+      <p class="aviso">Apoio à decisão. Não substitui avaliação médica.</p>
+      <div class="acoes">
+        <a class="btn primario" href="/testar">Testar o modelo</a>
+        <a class="btn" href="#problema">Conhecer a pesquisa</a>
+      </div>
+    </div>
+
+    <div class="hero-virion">
+      <div class="palco" data-palco aria-hidden="true"></div>
+      <div class="foco" role="group" aria-labelledby="foco-titulo" data-evitar>
+        <p class="foco-titulo" id="foco-titulo">Destacar na cena</p>
+        <div class="seg">
+          {fichas.map((f, i) => (
+            <button type="button" class:list={['seg-op', f.id]} data-virus={f.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+              <i class:list={['ponto', f.id]} aria-hidden="true"></i>{f.nome}
+            </button>
+          ))}
+        </div>
+        {fichas.map((f, i) => (
+          <dl class="ficha" data-ficha={f.id} hidden={i !== 0}>
+            <div><dt>Família</dt><dd>{f.familia}</dd></div>
+            <div><dt>Tamanho</dt><dd>{f.tamanho}</dd></div>
+            <div><dt>Superfície</dt><dd>{f.superficie}</dd></div>
+          </dl>
+        ))}
+        <p class="vetor">{vetor}</p>
+      </div>
+    </div>
+
+    <div class="hero-meta" data-evitar>
+      <span>
+        As partículas seguem a proporção da base de modelagem:
+        <span class="num">{pct(base.pctDengue)}</span> dengue e <span class="num">{pct(base.pctChik)}</span> chikungunya.
+      </span>
+      <span class="dica">Passe o cursor sobre a cena para ver o nome de cada partícula.</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { iniciaHero } from './hero';
+  const el = document.querySelector<HTMLElement>('[data-hero]');
+  if (el) iniciaHero(el);
+</script>
+
+<style>
+  .hero {
+    position: relative; min-height: 100svh; display: flex; align-items: stretch;
+    overflow: hidden; isolation: isolate;
+  }
+  .hero-cena { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; cursor: crosshair; }
+  .hero-inner {
+    position: relative; width: 100%; max-width: var(--wrap); margin: 0 auto;
+    padding: clamp(110px, 16vh, 170px) var(--gutter) 40px;
+    display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: 1fr auto; column-gap: clamp(24px, 4vw, 64px);
+    pointer-events: none;
+  }
+  .hero-inner :is(a, button, .foco) { pointer-events: auto; }
+  .hero-texto { align-self: start; }
+  h1 {
+    font-size: var(--fs-h1); line-height: .92; letter-spacing: -.035em; font-weight: 800;
+    margin: 0; max-width: 9ch;
+  }
+  h1 span { display: block; }
+  .lede {
+    margin: 28px 0 0; max-width: 34ch; font-family: var(--font-texto);
+    font-size: clamp(20px, 2vw, 25px); line-height: 1.45;
+  }
+  .aviso { margin: 14px 0 0; font-size: 15px; color: var(--muted); }
+  .acoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+
+  .hero-virion { display: flex; flex-direction: column; align-self: stretch; }
+  .palco { flex: 1; min-height: 300px; }
+  /* legenda da figura, não cartão: o vírion e os fatos leem como uma peça só */
+  .foco { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .vetor { margin: 12px 0 0; font-size: var(--fs-small); color: var(--muted); }
+  .foco-titulo { margin: 0 0 10px; font-size: var(--fs-small); color: var(--muted); }
+  .seg {
+    display: inline-flex; border: 1.5px solid var(--line-strong); border-radius: 999px;
+    padding: 3px; gap: 2px;
+  }
+  .seg-op {
+    display: inline-flex; align-items: center; gap: 8px;
+    font: inherit; font-size: 15px; border: 0; background: transparent; color: var(--muted);
+    padding: 8px 14px; min-height: 44px; border-radius: 999px; cursor: pointer;
+  }
+  .seg-op:hover { color: var(--ink); }
+  .seg-op[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+  .ficha { margin: 14px 0 0; display: grid; gap: 8px; font-size: 15px; }
+  .ficha[hidden] { display: none; }
+  .ficha div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; }
+  .ficha dt { color: var(--muted); }
+  .ficha dd { margin: 0; }
+
+  .hero-meta {
+    grid-column: 1 / -1; margin-top: 40px;
+    display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: center;
+    font-size: var(--fs-small); color: var(--muted);
+  }
+  .ponto { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+  .ponto.dengue { background: var(--dengue); }
+  .ponto.chik { background: var(--chik); }
+  .seg-op[aria-pressed="true"] .ponto { box-shadow: 0 0 0 2px var(--bg); }
+  .dica { margin-left: auto; }
+  @media (hover: none) { .dica { display: none; } }
+
+  @media (max-width: 860px) {
+    .hero-inner { grid-template-columns: 1fr; grid-template-rows: auto; padding-top: 104px; }
+    .palco { flex: none; height: clamp(220px, 62vw, 340px); min-height: 0; }
+    .hero-virion { margin-top: 32px; }
+    /* no celular o seletor vem antes do vírion, perto de onde o olho está */
+    .foco { order: -1; margin: 0; padding-top: 0; border-top: 0; }
+    .dica { margin-left: 0; }
+  }
+  @media (max-width: 420px) {
+    .ficha div { grid-template-columns: 1fr; gap: 0; }
+    .seg-op { padding: 8px 12px; }
+  }
+</style>

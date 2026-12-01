@@ -1,0 +1,282 @@
+---
+import Termo from '../Termo.astro';
+import Figura from '../charts/Figura.astro';
+import Ranking from '../charts/Ranking.astro';
+import {
+  algoritmos, algoritmosFaixaTopo, algoritmosAmostra, teste050, limiares, limiarExtremo,
+  trocaLimiar, chikPerdidas, porCusto, origem,
+} from '../../data/resultados';
+import { decimal, inteiro, pct, pctDeFracao } from '../../lib/formato';
+
+const itensAlg = algoritmos.map((a) => ({
+  rotulo: a.nome,
+  nota: a.nota || undefined,
+  cor: (a.nome === 'XGBoost' ? 'ink' : 'neutro') as 'ink' | 'neutro',
+  valores: { mf1: a.mf1, acc: a.acc, f1c: a.f1c, revc: a.revc },
+}));
+const modosAlg = [
+  { id: 'mf1', rotulo: 'Macro-F1', formato: 'dec4' as const, max: 1 },
+  { id: 'acc', rotulo: 'Acurácia', formato: 'dec4' as const, max: 1 },
+  { id: 'f1c', rotulo: 'F1 Chikungunya', formato: 'dec4' as const, max: 1 },
+  { id: 'revc', rotulo: 'Revocação Chik.', formato: 'dec4' as const, max: 1 },
+];
+
+const t = teste050;
+const celulas = [
+  { real: 'Chikungunya', pred: 'Chikungunya', n: t.chikComoChik, de: t.suporteChik, acerto: true, cls: 'chik', txt: 'acertos' },
+  { real: 'Chikungunya', pred: 'Dengue', n: t.chikComoDengue, de: t.suporteChik, acerto: false, cls: 'chik', txt: 'chikungunyas classificadas como dengue' },
+  { real: 'Dengue', pred: 'Chikungunya', n: t.dengueComoChik, de: t.suporteDengue, acerto: false, cls: 'dengue', txt: 'dengues classificadas como chikungunya' },
+  { real: 'Dengue', pred: 'Dengue', n: t.dengueComoDengue, de: t.suporteDengue, acerto: true, cls: 'dengue', txt: 'acertos' },
+];
+
+const [l050, l056] = limiares;
+const metricasLimiar = [
+  { rotulo: 'Acurácia', cls: 'neutro', a: l050.acuracia, b: l056.acuracia, extra: ['', ''] },
+  { rotulo: 'Macro-F1', cls: 'neutro', a: l050.macroF1, b: l056.macroF1, extra: ['', ''] },
+  { rotulo: 'Revocação Chikungunya', cls: 'chik', a: l050.revChik, b: l056.revChik, extra: [`perde ${chikPerdidas.em050}`, `perde ${chikPerdidas.em056}`] },
+  { rotulo: 'Revocação Dengue', cls: 'dengue', a: l050.revDengue, b: l056.revDengue, extra: ['', ''] },
+];
+
+// curvas por razão de custo (SVG com atributos de geometria, sem estilo inline)
+const SW = 720, SH = 340, ml = 52, mr = 18, mt = 18, mb = 40, x0 = 0.48, x1 = 0.85;
+const X = (v: number) => ml + ((v - x0) / (x1 - x0)) * (SW - ml - mr);
+const Y = (v: number) => mt + (1 - v) * (SH - mt - mb);
+const linha = (k: 'revChik' | 'revDengue' | 'macroF1') => porCusto.map((p) => `${X(p.limiar).toFixed(1)},${Y(p[k]).toFixed(1)}`).join(' ');
+const p0 = porCusto[0];
+---
+<section class="sec" id="modelo" aria-labelledby="h-modelo">
+  <div class="wrap">
+    <h2 id="h-modelo">Seis algoritmos, o mesmo teto</h2>
+    <p class="prose">
+      Seis classificadores foram comparados por <Termo t="validacaoCruzada">validação cruzada</Termo> estratificada com k = 5 sobre o treino.
+      Os quatro melhores ficam a {algoritmosFaixaTopo} de <Termo t="macroF1">Macro-F1</Termo> entre si: o limite está nos dados, não
+      no algoritmo. O <Termo t="xgboost">XGBoost</Termo> venceu pelo Macro-F1, pelo custo de treino e pela integração com o SHAP.
+    </p>
+
+    <Figura class="bloco" titulo="Comparação dos algoritmos" descricao="Eixo de 0 a 1. As barras quase iguais são o resultado." origem={origem.cv}>
+      <Ranking id="alg" itens={itensAlg} modos={modosAlg} rotuloControle="Métrica" rotuloLargura="200px" />
+      <Fragment slot="legenda">SVM linear e kNN foram avaliados em 10% do treino ({inteiro(algoritmosAmostra)} registros), por custo computacional.</Fragment>
+    </Figura>
+
+    <div class="divide bloco">
+      <div>
+        <h3>O erro tem direção</h3>
+        <p class="prose">
+          No <Termo t="testeReservado">teste reservado</Termo>, avaliado uma única vez, no limiar padrão de 0,50, o modelo acerta
+          {' '}{pctDeFracao(t.acuracia)} dos casos, com Macro-F1 de {decimal(t.macroF1, 4)}, o mesmo valor estimado na
+          validação cruzada. O erro dominante é a chikungunya classificada como dengue: {chikPerdidas.em050} da classe.
+        </p>
+        <dl class="par num">
+          <div><dt><Termo t="acuracia">Acurácia</Termo></dt><dd class="grande">{decimal(t.acuracia, 4)}</dd></div>
+          <div><dt><Termo t="revocacao">Revocação</Termo> em Chikungunya</dt><dd class="grande chik">{decimal(t.revChik, 4)}</dd></div>
+          <div><dt>Revocação em Dengue</dt><dd class="grande dengue">{decimal(t.revDengue, 4)}</dd></div>
+        </dl>
+        <p class="par-nota">Teste reservado, limiar 0,50.</p>
+      </div>
+
+      <Figura titulo="Matriz de confusão" descricao="Linhas: classe real. Colunas: classe predita." origem={`${origem.teste}, limiar 0,50`}>
+        <table class="mc num">
+          <thead>
+            <tr><td></td><th scope="col">Predito Chikungunya</th><th scope="col">Predito Dengue</th></tr>
+          </thead>
+          <tbody>
+            {['Chikungunya', 'Dengue'].map((real) => (
+              <tr>
+                <th scope="row">{real}</th>
+                {celulas.filter((c) => c.real === real).map((c) => (
+                  <td class:list={['mc-cel', c.cls, { erro: !c.acerto }]} data-css={`--s:${c.n / c.de}`}>
+                    <i class="mc-fundo" aria-hidden="true"></i>
+                    <span class="mc-pct">{pct((c.n / c.de) * 100)}</span>
+                    <span class="mc-n">{inteiro(c.n)} {c.txt}</span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="cap">As porcentagens das células são calculadas pelas contagens (114.529 de 271.790 = 42,14%). No texto, a perda de chikungunyas aparece como 42,1%, o valor arredondado do resumo.</p>
+      </Figura>
+    </div>
+
+    <div class="bloco limiar-txt">
+      <h3>Onde cortar a probabilidade</h3>
+      <p class="prose">
+        O <Termo t="limiar">limiar</Termo> de 0,50 é o padrão das bibliotecas. O 0,56, escolhido no treino e aplicado uma vez no teste,
+        maximiza o Macro-F1, e é o que este site usa. Ele muda qual erro o modelo comete, sem ampliar a capacidade
+        de distinguir: recupera {trocaLimiar.chikRecuperadas} chikungunyas e perde {trocaLimiar.denguePerdidas} dengues.
+        Levado ao extremo, um limiar de {limiarExtremo.limiar} chega a {limiarExtremo.revChik} de revocação em
+        chikungunya, mas derruba a de dengue a {limiarExtremo.revDengue}, pouco acima do acaso.
+      </p>
+    </div>
+
+    <Figura class="bloco" titulo="O que o limiar 0,56 ganha e o que custa" descricao="As duas classes lado a lado. O 0,56 adotado em cor cheia; o 0,50 como referência, vazado." origem={origem.teste}>
+      <div class="legenda">
+        <span class="chave"><i class="marca vazado"></i>Limiar 0,50 (padrão)</span>
+        <span class="chave"><i class="marca ink"></i>Limiar 0,56 (adotado)</span>
+      </div>
+      <div class="gl">
+        {metricasLimiar.map((m) => (
+          <div class="gl-grupo">
+            <p class="gl-rot">{m.rotulo}</p>
+            {[[l050, m.a, m.extra[0], false], [l056, m.b, m.extra[1], true]].map(([l, v, ex, ad]) => (
+              <div class:list={['gl-linha', { adotado: ad }]}>
+                <span class="gl-lim num">{(l as typeof l050).limiar === 0.5 ? '0,50' : '0,56'}</span>
+                <span class="gl-trilho"><i class:list={['gl-barra', m.cls]} data-css={`--w:${(v as number) * 100}`}></i></span>
+                <span class="gl-val num">{decimal(v as number, 4)}{ex && <small>{ex}</small>}</span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <Fragment slot="legenda">Eixo de 0 a 1. As revocações de Chikungunya e de Dengue têm o mesmo peso no gráfico: o que uma ganha, a outra perde.</Fragment>
+    </Figura>
+
+    <Figura class="bloco" id="fig-custo" titulo="Limiar por razão de custo" descricao="Subir o limiar recupera chikungunyas e perde dengues. Arraste para ver a troca. Estas curvas são do treino, por isso em r = 1 a revocação de chikungunya é 0,5763, e não o 0,5786 do teste." origem={origem.cv}>
+      <div class="legenda">
+        <span class="chave"><i class="marca chik"></i>Revocação Chikungunya</span>
+        <span class="chave"><i class="marca dengue"></i>Revocação Dengue</span>
+        <span class="chave"><i class="marca neutro"></i>Macro-F1</span>
+      </div>
+      <svg class="curvas" viewBox={`0 0 ${SW} ${SH}`} role="img" aria-label="Conforme o limiar sobe de 0,50 a 0,83, a revocação de chikungunya sobe e a de dengue desce; o Macro-F1 cai depois de 0,60.">
+        <g class="grade">
+          {[0, 0.25, 0.5, 0.75, 1].map((v) => <line x1={ml} x2={SW - mr} y1={Y(v)} y2={Y(v)} />)}
+        </g>
+        <g class="eixo">
+          {[0, 0.25, 0.5, 0.75, 1].map((v) => <text x={ml - 8} y={Y(v) + 5} text-anchor="end">{decimal(v)}</text>)}
+          {porCusto.map((p, i) => <text class:list={{ secundario: i === 3 || i === 5 }} x={X(p.limiar)} y={SH - 12} text-anchor="middle">{decimal(p.limiar)}</text>)}
+        </g>
+        <line class="adotado" x1={X(0.56)} x2={X(0.56)} y1={mt} y2={SH - mb} />
+        <text class="adotado-txt" x={X(0.56) + 6} y={mt + 14}>0,56 adotado</text>
+        <polyline class="ln neutro" points={linha('macroF1')} pathLength="1" />
+        <polyline class="ln chik" points={linha('revChik')} pathLength="1" />
+        <polyline class="ln dengue" points={linha('revDengue')} pathLength="1" />
+        <g data-custo-marca>
+          <line class="mk-linha" x1={X(p0.limiar)} x2={X(p0.limiar)} y1={mt} y2={SH - mb} />
+          <circle class="mk chik" r="7" cx={X(p0.limiar)} cy={Y(p0.revChik)} data-k="revChik" />
+          <circle class="mk dengue" r="7" cx={X(p0.limiar)} cy={Y(p0.revDengue)} data-k="revDengue" />
+          <circle class="mk neutro" r="6" cx={X(p0.limiar)} cy={Y(p0.macroF1)} data-k="macroF1" />
+        </g>
+      </svg>
+      <div class="custo-ctrl">
+        <label for="custo-r">Razão de custo r: <output class="num" for="custo-r" data-custo-r>{decimal(p0.r, 1)}</output></label>
+        <input type="range" id="custo-r" min="0" max={porCusto.length - 1} step="1" value="0" data-custo-range />
+      </div>
+      <div class="leitura num" aria-live="polite">
+        <div class="chik"><b data-custo-v="revChik">{decimal(p0.revChik, 4)}</b><span>revocação Chikungunya</span></div>
+        <div class="dengue"><b data-custo-v="revDengue">{decimal(p0.revDengue, 4)}</b><span>revocação Dengue</span></div>
+        <div class="neutro"><b data-custo-v="macroF1">{decimal(p0.macroF1, 4)}</b><span>Macro-F1, limiar <span data-custo-v="limiar">{decimal(p0.limiar)}</span></span></div>
+      </div>
+      <Fragment slot="legenda">
+        Curvas estimadas no treino por validação cruzada. r é o custo de deixar passar uma chikungunya dividido
+        pelo custo de deixar passar uma dengue; escolher r é decisão de protocolo assistencial, não do modelo.
+        Eixo vertical de 0 a 1, para as revocações e o Macro-F1.
+      </Fragment>
+    </Figura>
+  </div>
+</section>
+
+<script>
+  import { decimal } from '../../lib/formato';
+  import { porCusto } from '../../data/resultados';
+  const fig = document.getElementById('fig-custo');
+  if (fig) {
+    const SW = 720, SH = 340, ml = 52, mr = 18, mt = 18, mb = 40, x0 = 0.48, x1 = 0.85;
+    const X = (v: number) => ml + ((v - x0) / (x1 - x0)) * (SW - ml - mr);
+    const Y = (v: number) => mt + (1 - v) * (SH - mt - mb);
+    const range = fig.querySelector<HTMLInputElement>('[data-custo-range]')!;
+    const rOut = fig.querySelector('[data-custo-r]')!;
+    const marca = fig.querySelector('[data-custo-marca]')!;
+    range.addEventListener('input', () => {
+      const p = porCusto[Number(range.value)];
+      const x = String(X(p.limiar));
+      const l = marca.querySelector('line')!;
+      l.setAttribute('x1', x); l.setAttribute('x2', x);
+      marca.querySelectorAll<SVGCircleElement>('circle').forEach((c) => {
+        const k = c.dataset.k as 'revChik' | 'revDengue' | 'macroF1';
+        c.setAttribute('cx', x); c.setAttribute('cy', String(Y(p[k])));
+      });
+      rOut.textContent = decimal(p.r, 1);
+      const set = (k: string, v: string) => { const el = fig.querySelector(`[data-custo-v="${k}"]`); if (el) el.textContent = v; };
+      set('revChik', decimal(p.revChik, 4));
+      set('revDengue', decimal(p.revDengue, 4));
+      set('macroF1', decimal(p.macroF1, 4));
+      set('limiar', decimal(p.limiar));
+    });
+  }
+</script>
+
+<style>
+  .divide h3, .limiar-txt h3 { font-size: var(--fs-h3); margin: 0 0 14px; }
+  .par { display: flex; flex-wrap: wrap; gap: 24px 36px; margin: 28px 0 0; }
+  .par dt { color: var(--muted); font-size: 15px; order: 2; }
+  .par div { display: flex; flex-direction: column-reverse; gap: 6px; }
+  .par dd { margin: 0; }
+  .par .grande { font-size: clamp(40px, 5vw, 68px); }
+  .par-nota { margin: 12px 0 0; font-size: 13px; color: var(--muted); font-weight: 600; }
+
+  .mc { width: 100%; border-collapse: separate; border-spacing: 8px; margin: -8px; width: calc(100% + 16px); table-layout: fixed; }
+  .mc th { font-size: 13px; color: var(--muted); font-weight: 600; text-align: left; padding: 0 4px; }
+  .mc thead td { width: 92px; }
+  .mc-cel { position: relative; overflow: hidden; vertical-align: top; padding: 18px 16px; border-radius: 12px; border: 1px solid var(--line); min-height: 120px; }
+  .mc-fundo {
+    position: absolute; inset: auto 0 0 0; height: calc(var(--s) * 100%);
+    transition: height 1s var(--ease-out);
+  }
+  [data-anim]:not(.in) .mc-fundo { height: 0; }
+  .mc-cel.chik .mc-fundo { background: color-mix(in srgb, var(--chik) 22%, transparent); }
+  .mc-cel.dengue .mc-fundo { background: color-mix(in srgb, var(--dengue) 20%, transparent); }
+  .mc-cel.erro .mc-fundo { opacity: .55; }
+  .mc-pct { position: relative; display: block; font-size: clamp(28px, 3.4vw, 40px); font-weight: 800; letter-spacing: -.02em; }
+  .mc-cel.chik:not(.erro) .mc-pct { color: var(--chik); }
+  .mc-cel.dengue:not(.erro) .mc-pct { color: var(--dengue); }
+  .mc-n { position: relative; display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
+  @media (max-width: 480px) {
+    /* rótulo da linha na vertical, para as células terem a largura do celular */
+    .mc thead td { width: 26px; }
+    .mc th[scope="row"] { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; padding: 0; }
+    .mc-cel { padding: 12px 10px; }
+  }
+
+  .gl { display: grid; gap: 22px; }
+  .gl-rot { margin: 0 0 8px; font-weight: 600; }
+  .gl-linha { display: grid; grid-template-columns: 44px minmax(0, 1fr) 150px; gap: 12px; align-items: center; min-height: 30px; }
+  .gl-lim { font-size: 13px; color: var(--muted); }
+  .gl-linha.adotado .gl-lim { color: var(--ink); font-weight: 700; }
+  .gl-trilho { position: relative; height: 16px; background: var(--bg2); border-radius: 4px; overflow: hidden; }
+  .gl-barra { position: absolute; inset: 0 auto 0 0; width: calc(var(--w) * 1%); border-radius: 4px; transition: width 1s var(--ease-out); }
+  [data-anim]:not(.in) .gl-barra { width: 0; }
+  .gl-linha:not(.adotado) .gl-barra { background: transparent !important; box-shadow: inset 0 0 0 2px var(--c); }
+  .gl-barra.neutro { --c: var(--neutral); background: var(--ink); }
+  .gl-barra.chik { --c: var(--chik); background: var(--chik); }
+  .gl-barra.dengue { --c: var(--dengue); background: var(--dengue); }
+  .gl-val { font-size: 15px; font-weight: 600; }
+  .gl-val small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+  @media (max-width: 520px) { .gl-linha { grid-template-columns: 40px minmax(0, 1fr) 96px; } }
+
+  .curvas { width: 100%; height: auto; overflow: visible; }
+  .curvas .grade line { stroke: var(--line); stroke-width: 1; }
+  .curvas .eixo text { fill: var(--muted); font-size: 14px; font-family: var(--font-ui); }
+  .curvas .adotado { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 4; }
+  .curvas .adotado-txt { fill: var(--ink); font-size: 14px; font-weight: 700; font-family: var(--font-ui); }
+  .curvas .ln { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 1.4s var(--ease-out); }
+  [data-anim]:not(.in) .curvas .ln { stroke-dashoffset: 1; }
+  .curvas .ln.chik { stroke: var(--chik); }
+  .curvas .ln.dengue { stroke: var(--dengue); }
+  .curvas .ln.neutro { stroke: var(--neutral); }
+  .curvas .mk-linha { stroke: var(--ink); stroke-width: 2; }
+  .curvas .mk { stroke: var(--card); stroke-width: 3; }
+  .curvas .mk.chik { fill: var(--chik); }
+  .curvas .mk.dengue { fill: var(--dengue); }
+  .curvas .mk.neutro { fill: var(--neutral); }
+  .custo-ctrl { margin-top: 10px; }
+  .custo-ctrl label { font-size: var(--fs-small); color: var(--muted); }
+  .leitura { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .leitura div { border-top: 3px solid var(--line); padding: 10px 2px 0; display: grid; }
+  .leitura div.chik { border-color: var(--chik); }
+  .leitura div.dengue { border-color: var(--dengue); }
+  .leitura div.neutro { border-color: var(--neutral); }
+  .leitura b { font-size: 24px; }
+  .leitura span { font-size: 13px; color: var(--muted); }
+  @media (max-width: 640px) { .leitura { grid-template-columns: 1fr; } .curvas .eixo text { font-size: 30px; } .curvas .adotado-txt { font-size: 30px; } .curvas .ln { stroke-width: 5; } .curvas .eixo .secundario { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .mc-fundo, .gl-barra, .curvas .ln { transition: none; } }
+</style>

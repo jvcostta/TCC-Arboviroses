@@ -1,0 +1,18 @@
+# Upload para a Railway (`railway up`). Este arquivo tem precedência sobre o .gitignore.
+# Os artefatos do modelo não são versionados, mas a imagem precisa deles.
+!modelo/modelo_xgboost.json
+!modelo/FEATURES.json
+
+# Nunca enviar segredos nem artefatos locais
+.env
+.env.*
+!.env.example
+frontend/node_modules
+frontend/dist
+frontend/.astro
+extracao_modelo
+.claude
+.agent
+.agents
+.gemini
+.impeccable

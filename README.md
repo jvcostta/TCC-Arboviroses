@@ -1,107 +1,112 @@
-# Triagem de arboviroses — dengue e chikungunya
+# Triagem de arboviroses: dengue e chikungunya
 
-Instrumento de pesquisa do TCC de João Victor Costa Andrade: recebe os
-sinais e sintomas de um caso suspeito, devolve a classificação do
-modelo entre dengue e chikungunya, e explica em texto corrido por que
-o modelo chegou ali. Ver `briefing_aplicacao_web.md` na raiz do projeto
-de origem para o documento completo de especificação.
+Instrumento de pesquisa do TCC de João Victor Costa Andrade (UnB, FGA, 2026),
+orientado pelo Prof. Dr. Glauco Vitor Pedrosa. Recebe os sinais e os dados de
+um caso suspeito, devolve a classificação do modelo entre dengue e
+chikungunya e explica, em texto corrido, os fatores que mais pesaram.
 
-**Isto não é um serviço de diagnóstico.** É apoio à decisão, publicado
-para fins de pesquisa e avaliação acadêmica.
+**Isto não é um serviço de diagnóstico.** É apoio à decisão, publicado para
+fins de pesquisa e avaliação acadêmica. Não substitui avaliação médica.
 
 ## Estrutura
 
 ```
-/app          frontend estático (HTML/CSS/JS, sem framework), três páginas:
-                index.html   Início   (/)       — o projeto, os dados, os resultados em gráfico
-                testar.html  Testar   (/testar) — o instrumento: ficha, carregamento, resultado
-                equipe.html  Equipe   (/equipe) — autor e orientador
-              /app/assets/icons-sprite.svg — ícones Lucide (ISC), self-hosted
-/api          backend FastAPI
-/modelo       modelo_xgboost.json, FEATURES.json  (fornecidos à parte — ver modelo/README.md)
-Dockerfile
+/frontend     site em Astro (saída estática) + TypeScript + CSS com tokens
+  src/pages/      index.astro (/), testar.astro (/testar), equipe.astro (/equipe)
+  src/components/ Hero (canvas), secoes/, charts/, testar/, Termo (glossário)
+  src/data/       resultados.ts (todos os números), virus.ts, glossario.ts, sinais.ts
+  src/lib/        api.ts (cliente de /api/analisar), formato.ts, graficos.ts
+  src/styles/     tokens.css (cores claro/escuro, tipografia), global.css, graficos.css, resultado.css
+  scripts/        verifica-csp.mjs (o build falha se houver script ou estilo inline)
+/api          backend FastAPI: POST /api/analisar, GET /api/status e o build do frontend
+/modelo       modelo_xgboost.json e FEATURES.json (fornecidos à parte; ver modelo/README.md)
+/docs         prototipo.html (referência visual), resumo_tcc.md (números), api.md (contrato)
+Dockerfile    estágio Node (build do frontend) + estágio Python (API)
 ```
 
-As URLs limpas (`/`, `/equipe`, `/testar`) são servidas pelo próprio
-FastAPI (`api/main.py`); `css/`, `js/` e `assets/` são montados como
-arquivos estáticos.
+A FastAPI serve as URLs limpas (`/`, `/testar`, `/equipe`) a partir de
+`frontend/dist` e monta `/_astro` (CSS, JS e fontes com hash). Tudo fica na
+mesma origem: sem CORS no navegador e sem servidor Node em produção.
 
-## Pré-requisitos que faltam neste repositório
+## Pré-requisitos
 
-A aplicação **não funciona** sem dois arquivos que não podem ser
-inventados: `modelo/modelo_xgboost.json` e `modelo/FEATURES.json`.
-Veja `modelo/README.md` para como gerá-los a partir dos scripts do TCC.
-Sem eles, a API sobe normalmente (para revisar frontend e segurança),
-mas `/api/analisar` responde `503`.
+A classificação **não funciona** sem `modelo/modelo_xgboost.json` e
+`modelo/FEATURES.json`, que não são versionados. Veja `modelo/README.md`.
+Sem eles a API sobe, mas `/api/analisar` responde `503`.
+
+Sem `GROQ_API_KEY`, a classificação e os fatores continuam funcionando; a
+explicação passa a vir do gerador de referência (`origem_explicacao:
+"referencia"`), e o site avisa isso no resultado.
 
 ## Rodando localmente
 
-```bash
-cd api
-python -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-
-cd ..
-cp .env.example .env            # preencha GROQ_API_KEY e o resto
-# copie modelo_xgboost.json e FEATURES.json para modelo/
-
-export $(cat .env | xargs)      # ou defina as variáveis manualmente
-uvicorn api.main:app --reload --app-dir .
-```
-
-Abra `http://localhost:8000`.
-
-## Variáveis de ambiente
-
-Ver `.env.example`. As obrigatórias para a camada generativa funcionar
-são `GROQ_API_KEY` e `CORS_ORIGIN`; as demais têm valores padrão
-seguros para desenvolvimento.
-
-## Rodando com Docker
-
-Os artefatos do modelo (`modelo/modelo_xgboost.json` e `modelo/FEATURES.json`)
-precisam existir localmente **antes** do build: eles são copiados para
-dentro da imagem (`COPY modelo/ modelo/` no Dockerfile), não montados
-em tempo de execução.
+API (porta 8000):
 
 ```bash
-cp .env.example .env     # preencha GROQ_API_KEY e o resto
+cp .env.example .env          # preencha GROQ_API_KEY e o resto
 docker compose up --build
 ```
 
-Ou sem compose:
+Frontend em desenvolvimento (porta 4321, com `/api` encaminhado para a 8000):
 
 ```bash
-docker build -t triagem-arboviroses .
-docker run --rm -p 8000:8000 --env-file .env triagem-arboviroses
+cd frontend
+npm install
+npm run dev
 ```
 
-A imagem usa `xgboost-cpu` (sem dependências de CUDA) para ficar leve;
-validado localmente em ~760 MB, com `/api/status` respondendo e o
-modelo real reproduzindo os 20 casos de `modelo/casos_de_verificacao.json`.
+Build de produção do frontend (gera `frontend/dist/`, servido pela API):
 
-## Publicando
+```bash
+cd frontend
+npm run build                 # roda também scripts/verifica-csp.mjs
+```
 
-- Sirva atrás de HTTPS com HSTS; o `CORS_ORIGIN` deve ser a origem
-  exata do domínio publicado.
-- Configure `ATRAS_DE_PROXY_CONFIAVEL=true` apenas se houver um proxy
-  confiável na frente setando `X-Forwarded-For` corretamente.
-- Opcional, recomendado: configure `TURNSTILE_SECRET_KEY` (Cloudflare
-  Turnstile, modo invisível) e adicione o widget correspondente no
-  frontend antes de publicar para o público.
-- `AMBIENTE=producao` desliga `/docs`, `/redoc` e `/openapi.json`.
+O `docker compose up --build` já faz esse build dentro da imagem.
+
+## Regras do frontend
+
+As regras completas estão em `CLAUDE.md` e `PRODUCT.md`. Em resumo:
+
+- Todo número exibido vem de `frontend/src/data/resultados.ts`, que espelha
+  `docs/resumo_tcc.md`. O limiar adotado é 0,56, sempre mostrado com o custo.
+- A classe vem da API; o cliente nunca recalcula com o limiar.
+- Texto vindo da API entra com `textContent`, nunca com `innerHTML`.
+- A CSP não permite inline: nada de `<script>`/`<style>` inline nem atributo
+  `style`. Valores dinâmicos entram por `element.style.setProperty`. As fontes
+  são hospedadas localmente.
+- Cor com significado: `--dengue` só Dengue, `--chik` só Chikungunya,
+  `--incerto` só a faixa de 45% a 55%.
+- Textos de virologia e definições clínicas que não vêm do resumo ficam
+  marcados com `// CONFERIR COM REFERÊNCIA`.
+
+Auditoria de design: `npx impeccable detect http://localhost:4321` com o
+servidor de desenvolvimento no ar.
+
+## Variáveis de ambiente
+
+Ver `.env.example`. Para a camada generativa, `GROQ_API_KEY`. Em produção,
+`CORS_ORIGIN` deve ser a origem exata do domínio publicado e
+`AMBIENTE=producao` desliga `/docs`, `/redoc` e `/openapi.json`.
+`ATRAS_DE_PROXY_CONFIAVEL=true` só atrás de um proxy que sete
+`X-Forwarded-For` corretamente.
+
+A imagem usa `xgboost-cpu` para ficar leve; o modelo é copiado para dentro
+dela no build (`COPY modelo/ modelo/`).
 
 ## O que esta aplicação não faz, de propósito
 
-Sem login, sem armazenamento de submissões, sem chat, sem contador de
-usuários. O endpoint único é `POST /api/analisar`; não há banco de
-dados. Ver seção 2 e 7.8 do briefing.
+Sem login, sem armazenamento das fichas, sem chat, sem banco de dados.
+Nada do que o usuário marca é guardado, nem no navegador.
 
-## Pendências conhecidas antes da defesa
+## Pendências conhecidas
 
-- `app/equipe.html`: o nome do orientador e a instituição estão como
-  placeholder — preencha antes de publicar.
-- Adicione o widget do Cloudflare Turnstile no frontend se for ativar
-  `TURNSTILE_SECRET_KEY` em produção (o backend já valida o token;
-  falta o widget no HTML/JS).
+- Conferir numa referência citável os textos marcados com
+  `// CONFERIR COM REFERÊNCIA` em `frontend/src/data/virus.ts` e
+  `frontend/src/data/glossario.ts`.
+- `docs/api.md` diz que `peso` é `baixo|médio|alto` e `natureza` vem com
+  acento; a API devolve `maior|alto|medio|menor` e `clinica|nao clinica`.
+  O frontend normaliza os dois formatos.
+- Turnstile: o cliente está preparado atrás de `PUBLIC_TURNSTILE_SITE_KEY`
+  (build), mas ativá-lo exige liberar `https://challenges.cloudflare.com`
+  em `script-src` e `frame-src` na CSP da API.

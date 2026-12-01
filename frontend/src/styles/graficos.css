@@ -1,0 +1,117 @@
+/* Peças comuns das seções e dos gráficos da Início.
+   Valores dinâmicos chegam como variáveis CSS via data-css (ver lib/graficos.ts). */
+
+.bloco { margin-top: var(--block); }
+.divide {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 5vw, 80px); align-items: start;
+}
+.divide.igual { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 980px) { .divide, .divide.igual { grid-template-columns: 1fr; } }
+
+.sec .prose + .prose { margin-top: 0; }
+.sec .prose { margin: 0 0 1em; }
+
+/* Figura */
+.fig {
+  margin: 0; background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: clamp(18px, 2.4vw, 32px); min-width: 0;
+}
+.fig-cab {
+  display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-end;
+  justify-content: space-between; margin-bottom: 22px;
+}
+.fig-txt { max-width: 60ch; }
+.fig h3 { margin: 0; }
+.fig-desc { margin: 6px 0 0; font-size: 15px; color: var(--muted); max-width: 58ch; }
+.fig-origem { margin: 6px 0 0; font-size: 13px; color: var(--muted); font-weight: 600; }
+.fig.bloco { margin-top: var(--block); }
+.fig .grande { margin: 8px 0 0; }
+.cap { font-size: var(--fs-small); color: var(--muted); margin: 20px 0 0; max-width: 60ch; }
+
+.legenda { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: var(--fs-small); color: var(--muted); margin: 0 0 14px; }
+.chave { display: inline-flex; align-items: center; gap: 8px; }
+.marca { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+.marca.dengue { background: var(--dengue); }
+.marca.chik { background: var(--chik); }
+.marca.neutro { background: var(--neutral); }
+.marca.ink { background: var(--ink); }
+.marca.vazado { background: transparent; box-shadow: inset 0 0 0 2px var(--neutral); }
+.marca.claro { background: color-mix(in srgb, var(--neutral) 40%, var(--bg2)); }
+
+/* Segmentado */
+.seg {
+  display: inline-flex; flex-wrap: wrap; border: 1.5px solid var(--line-strong);
+  border-radius: 999px; padding: 3px; gap: 2px;
+}
+.seg button {
+  font: inherit; font-size: 14px; border: 0; background: transparent; color: var(--muted);
+  padding: 8px 14px; min-height: 44px; border-radius: 999px; cursor: pointer;
+}
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+@media (max-width: 640px) {
+  /* quando as opções quebram linha, a pílula vira um bloco de botões iguais */
+  .seg { display: flex; width: 100%; border-radius: 14px; }
+  .seg button { flex: 1 1 auto; border-radius: 10px; }
+}
+
+/* Número grande */
+.grande { font-size: var(--fs-big); line-height: 1; font-weight: 800; letter-spacing: -.03em; }
+.grande.dengue { color: var(--dengue); }
+.grande.chik { color: var(--chik); }
+
+/* Barras: o trilho é 0–100%; a largura vem de --w (0–100). */
+.barra-anim { transition: width 1s var(--ease-out), transform .7s var(--ease-out); }
+[data-anim]:not(.in) .barra-anim { width: 0 !important; }
+
+/* Ranking */
+.rk-wrap .seg { margin-bottom: 18px; }
+.rk { --rh: 46px; position: relative; list-style: none; margin: 0; padding: 0; height: calc(var(--n) * var(--rh)); }
+.rk-linha {
+  position: absolute; inset: 0 0 auto; height: var(--rh);
+  display: grid; grid-template-columns: var(--lab) minmax(0, 1fr) 72px; gap: 12px; align-items: center;
+  transform: translateY(calc(var(--i) * var(--rh)));
+  transition: transform .7s var(--ease-out);
+}
+.rk-rot { font-size: 15px; font-weight: 600; line-height: 1.2; }
+.rk-rot small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.rk-trilho { position: relative; height: 12px; background: var(--bg2); border-radius: 6px; overflow: hidden; }
+.rk-barra {
+  position: absolute; inset: 0 auto 0 0; border-radius: 6px; width: calc(var(--w) * 1%);
+  transition: width 1s var(--ease-out);
+}
+[data-anim]:not(.in) .rk-barra { width: 0; }
+.rk-barra.dengue { background: var(--dengue); }
+.rk-barra.chik { background: var(--chik); }
+.rk-barra.neutro { background: var(--neutral); }
+.rk-barra.ink { background: var(--ink); }
+.rk-val { font-size: 15px; font-weight: 600; text-align: right; }
+@media (max-width: 640px) {
+  .rk { --rh: 58px; }
+  .rk-linha { grid-template-columns: minmax(0, 1fr) 64px; grid-template-rows: auto 10px; row-gap: 6px; column-gap: 8px; }
+  .rk-rot { grid-column: 1; }
+  .rk-val { grid-column: 2; grid-row: 1; }
+  .rk-trilho { grid-column: 1 / -1; grid-row: 2; height: 10px; }
+}
+
+/* Barra empilhada horizontal (funis, natureza) */
+.pilha { display: flex; height: 26px; border-radius: 6px; overflow: hidden; background: var(--bg2); }
+.pilha i {
+  display: block; height: 100%; width: calc(var(--w) * 1%); flex: none;
+  transition: width 1s var(--ease-out);
+}
+[data-anim]:not(.in) .pilha i { width: 0; }
+.pilha .dengue { background: var(--dengue); }
+.pilha .chik { background: var(--chik); }
+.pilha .zika { background: transparent; box-shadow: inset 0 0 0 1.5px var(--neutral); }
+.pilha .ink { background: var(--ink); }
+.pilha .neutro { background: var(--neutral); }
+.pilha .claro { background: color-mix(in srgb, var(--neutral) 40%, var(--bg2)); }
+
+/* Slider */
+input[type="range"] { width: 100%; accent-color: var(--ink); min-height: 44px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rk-linha, .rk-barra, .pilha i, .barra-anim { transition: none; }
+}

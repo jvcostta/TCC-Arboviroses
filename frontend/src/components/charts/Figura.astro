@@ -1,0 +1,25 @@
+---
+// Moldura comum dos gráficos: título, leitura, origem do dado (sempre),
+// controles opcionais e legenda de rodapé.
+interface Props {
+  titulo: string;
+  origem: string;
+  descricao?: string;
+  id?: string;
+  class?: string;
+}
+const { titulo, origem, descricao, id, class: classe } = Astro.props;
+const idTitulo = id ? `${id}-titulo` : undefined;
+---
+<figure class:list={['fig', classe]} id={id} data-anim aria-labelledby={idTitulo}>
+  <div class="fig-cab">
+    <div class="fig-txt">
+      <h3 id={idTitulo}>{titulo}</h3>
+      {descricao && <p class="fig-desc">{descricao}</p>}
+      <p class="fig-origem">Dados: {origem}.</p>
+    </div>
+    {Astro.slots.has('controles') && <div class="fig-ctrl"><slot name="controles" /></div>}
+  </div>
+  <slot />
+  {Astro.slots.has('legenda') && <figcaption class="cap"><slot name="legenda" /></figcaption>}
+</figure>
