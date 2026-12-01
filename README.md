@@ -104,9 +104,6 @@ Nada do que o usuário marca é guardado, nem no navegador.
 - Conferir numa referência citável os textos marcados com
   `// CONFERIR COM REFERÊNCIA` em `frontend/src/data/virus.ts` e
   `frontend/src/data/glossario.ts`.
-- `docs/api.md` diz que `peso` é `baixo|médio|alto` e `natureza` vem com
-  acento; a API devolve `maior|alto|medio|menor` e `clinica|nao clinica`.
-  O frontend normaliza os dois formatos.
 - Turnstile: o cliente está preparado atrás de `PUBLIC_TURNSTILE_SITE_KEY`
   (build), mas ativá-lo exige liberar `https://challenges.cloudflare.com`
   em `script-src` e `frame-src` na CSP da API.

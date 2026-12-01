@@ -48,7 +48,7 @@ Resposta 200
   "probabilidades": {"Dengue": 0.62, "Chikungunya": 0.38},
   "faixa_incerta": false,
   "atribuicoes": [
-    {"rotulo":"Artralgia","valor":"ausente","empurra_para":"Dengue","peso":"alto","natureza":"clínica"}
+    {"rotulo":"artralgia","valor":"ausente","empurra_para":"Dengue","peso":"maior","natureza":"clinica"}
   ],
   "explicacao": "texto em português…",
   "origem_explicacao": "modelo",
@@ -57,8 +57,10 @@ Resposta 200
 probabilidades vão de 0 a 1 (multiplique por 100 para exibir).
 faixa_incerta é true quando P(dengue) está entre 0,45 e 0,55. Nesse caso, mostre um aviso de empate.
 O limiar de decisão é 0,56, e não 0,5.
-peso vem sem o prefixo "peso ": o valor é baixo, médio ou alto (conforme o código de normalização).
-natureza indica se o fator é clínico ou não clínico.
+atribuicoes traz os 8 fatores de maior peso, do maior para o menor.
+rotulo vem em minúsculas ("artralgia", "mês de início"). valor é "presente" ou "ausente" para sinais e comorbidades; para idade, sexo, gestação e mês, vem o valor por extenso ("42 anos", "feminino", "não gestante", "agosto").
+peso vem sem o prefixo "peso " e sem acento, em quatro níveis pela posição no ordenamento: "maior" (o 1º fator), "alto", "medio" e "menor". Não há valor numérico de contribuição na resposta.
+natureza vem sem acento: "clinica" (sinais e comorbidades) ou "nao clinica" (idade, sexo, gestação e mês).
 origem_explicacao é "modelo" (texto gerado por LLM na Groq) ou "referencia" (gerador determinístico). A referência entra quando o teto diário é atingido ou quando a verificação reprova o texto.
 Erros (todos em {"detail": "mensagem em pt-BR"})
 
@@ -88,15 +90,3 @@ const dados = await r.json();
 if (!r.ok) throw new Error(dados.detail);
 Variáveis do .env
 GROQ_API_KEY, CORS_ORIGIN, ATRAS_DE_PROXY_CONFIAVEL, LIMITE_IP_POR_MINUTO, LIMITE_IP_POR_DIA, LIMITE_GLOBAL_POR_DIA, LIMIAR_DENGUE, TURNSTILE_SECRET_KEY e AMBIENTE.
-
-Observação sobre o index.html que você colou
-O render() do demo usa uma regra simulada no navegador. Para ligar à API:
-
-Monte o objeto sinais com checked ? 1 : 0 para as 21 chaves.
-Faça o POST e preencha a tela com a resposta.
-Inclua conjuntivite (CONJUNTVIT) nos sinais. A lista SIG já tem esse campo.
-Há também diferenças de valor entre a resposta da API e o que o render() mostra hoje:
-
-A API devolve valor como texto ("presente" ou "ausente").
-A API devolve peso como baixo, médio ou alto.
-Não existe .w numérico na resposta.

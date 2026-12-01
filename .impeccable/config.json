@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/prototipo.html"
+        ],
+        "createdAt": "2026-12-01T02:02:30.529Z",
+        "reason": "Claude: docs/prototipo.html é o protótipo de referência (CLAUDE.md), não é servido nem editado; o site real está em frontend/"
+      }
+    ]
+  }
+}

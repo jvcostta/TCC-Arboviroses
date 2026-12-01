@@ -8,7 +8,10 @@ venv/
 modelo/modelo_xgboost.json
 modelo/FEATURES.json
 
-# pasta de extração original do modelo, redundante com /modelo
-extracao_modelo/
 
 .DS_Store
+
+# configuração local das ferramentas de IA
+.claude/settings.local.json
+.impeccable/config.local.json
+.impeccable/hook.cache.json
