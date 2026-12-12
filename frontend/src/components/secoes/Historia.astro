@@ -1,84 +1,117 @@
 ---
 import Termo from '../Termo.astro';
 import { linhaDoTempo } from '../../data/resultados';
+const total = linhaDoTempo.length;
+const p0 = linhaDoTempo[0];
 ---
 <section class="sec" id="historia" aria-labelledby="h-historia">
   <div class="wrap">
     <h2 id="h-historia">Um 97% que era bom demais</h2>
     <p class="prose">
       A primeira versão do trabalho chegava a 97% de acurácia. Investigar esse número levou a dois
-      <Termo t="vazamento">vazamentos de informação</Termo>, a uma doença fora do escopo e ao modelo atual. Selecione cada etapa.
+      <Termo t="vazamento">vazamentos de informação</Termo>, a uma doença fora do escopo e ao modelo atual.
+      Role para percorrer as dez etapas.
     </p>
+
     <div class="tl bloco" data-tl>
+      <!-- painel que acompanha a rolagem; o conteúdo completo de cada etapa está na lista -->
+      <div class="tl-painel" aria-hidden="true">
+        <p class="tl-passo num"><span data-tl-n>1</span> de {total}</p>
+        <p class="tl-titulo" data-tl-titulo>{p0.titulo}</p>
+        <p class="grande num" data-tl-valor>{p0.valor}</p>
+        <p class="tl-rot" data-tl-rot>{p0.rotulo}</p>
+        <div class="tl-progresso"><i data-tl-barra></i></div>
+      </div>
+
       <ol class="tl-lista">
         {linhaDoTempo.map((t, i) => (
-          <li>
-            <button type="button" aria-current={i === 0 ? 'step' : undefined} aria-controls={`tl-p${i}`} data-tl-i={i}>
-              <b class="num">{i + 1}</b><span>{t.titulo}</span>
-            </button>
+          <li class:list={['tl-item', { ativo: i === 0 }]} data-tl-i={i} data-valor={t.valor} data-rotulo={t.rotulo} data-titulo={t.titulo}>
+            <span class="tl-n num" aria-hidden="true">{i + 1}</span>
+            <div>
+              <h3>{t.titulo}</h3>
+              <p class="sr">{t.valor}: {t.rotulo}.</p>
+              <p class="tl-texto">{t.texto}</p>
+            </div>
           </li>
         ))}
       </ol>
-      <div class="fig tl-painel" aria-live="polite">
-        {linhaDoTempo.map((t, i) => (
-          <div id={`tl-p${i}`} class="tl-conteudo" hidden={i !== 0}>
-            <p class="tl-passo">Etapa {i + 1} de {linhaDoTempo.length}</p>
-            <h3>{t.titulo}</h3>
-            <p class="grande num">{t.valor}</p>
-            <p class="tl-rot">{t.rotulo}</p>
-            <p class="prose">{t.texto}</p>
-          </div>
-        ))}
-      </div>
     </div>
   </div>
 </section>
 
 <script>
+  // A etapa que cruza o meio da tela vira a ativa e alimenta o painel.
   const tl = document.querySelector<HTMLElement>('[data-tl]');
-  if (tl) {
-    const bs = [...tl.querySelectorAll<HTMLButtonElement>('[data-tl-i]')];
-    const ps = [...tl.querySelectorAll<HTMLElement>('.tl-conteudo')];
-    const mostra = (i: number) => {
-      bs.forEach((b, j) => (j === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
-      ps.forEach((p, j) => (p.hidden = j !== i));
+  if (tl && 'IntersectionObserver' in window) {
+    const itens = [...tl.querySelectorAll<HTMLElement>('[data-tl-i]')];
+    const q = <T extends HTMLElement>(s: string) => tl.querySelector<T>(s)!;
+    const n = q('[data-tl-n]'), titulo = q('[data-tl-titulo]'), valor = q('[data-tl-valor]'), rot = q('[data-tl-rot]'), barra = q('[data-tl-barra]');
+    let atual = -1;
+    const ativa = (i: number) => {
+      if (i === atual) return;
+      atual = i;
+      const it = itens[i];
+      itens.forEach((x, j) => x.classList.toggle('ativo', j === i));
+      n.textContent = String(i + 1);
+      titulo.textContent = it.dataset.titulo ?? '';
+      valor.textContent = it.dataset.valor ?? '';
+      rot.textContent = it.dataset.rotulo ?? '';
+      barra.style.setProperty('--p', String(((i + 1) / itens.length) * 100));
     };
-    bs.forEach((b, i) => {
-      b.addEventListener('click', () => mostra(i));
-      b.addEventListener('keydown', (e) => {
-        const alvo = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : -1;
-        if (alvo >= 0 && alvo < bs.length) { e.preventDefault(); bs[alvo].focus(); mostra(alvo); }
-      });
-    });
+    const io = new IntersectionObserver(
+      (es) => es.forEach((e) => { if (e.isIntersecting) ativa(Number((e.target as HTMLElement).dataset.tlI)); }),
+      { rootMargin: '-45% 0px -45% 0px' },
+    );
+    itens.forEach((it) => io.observe(it));
+    ativa(0);
   }
 </script>
 
 <style>
-  .tl { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
-  .tl-lista { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--line-strong); }
-  .tl-lista button {
-    position: relative; display: grid; grid-template-columns: 36px 1fr; gap: 8px; align-items: baseline;
-    width: 100%; min-height: 44px; padding: 11px 12px 11px 0; text-align: left;
-    font: inherit; color: var(--muted); background: none; border: 0; cursor: pointer;
+  .tl { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 5vw, 80px); align-items: start; }
+
+  .tl-painel {
+    position: sticky; top: calc(var(--header-h) + 40px);
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: clamp(20px, 2.6vw, 32px);
   }
-  .tl-lista button::before {
-    content: ""; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px; border-radius: 50%;
-    background: var(--bg); border: 2px solid var(--line-strong); transform: translateY(-50%);
-  }
-  .tl-lista b { font-weight: 500; font-size: 14px; text-align: right; padding-right: 4px; }
-  .tl-lista button:hover { color: var(--ink); }
-  .tl-lista button[aria-current] { color: var(--ink); font-weight: 600; }
-  .tl-lista button[aria-current]::before { background: var(--ink); border-color: var(--ink); }
-  .tl-painel { position: sticky; top: calc(var(--header-h) + 32px); }
   .tl-passo { margin: 0; font-size: var(--fs-small); color: var(--muted); }
-  .tl-conteudo h3 { margin-top: 6px; }
-  .tl-conteudo .grande { margin: 8px 0 6px; }
+  .tl-titulo { margin: 6px 0 0; font-size: var(--fs-h3); font-weight: 700; line-height: 1.15; }
+  .tl-painel .grande { margin: 14px 0 6px; }
   .tl-rot { margin: 0; color: var(--muted); }
-  .tl-conteudo .prose { margin-top: 22px; font-size: 19px; }
-  .tl-conteudo[hidden] { display: none; }
-  @media (max-width: 860px) {
-    .tl { grid-template-columns: 1fr; }
-    /* no celular o painel vem antes da lista, para a resposta ficar à vista */
-    .tl-painel { position: static; order: -1; }
+  .tl-progresso { margin-top: 22px; height: 4px; border-radius: 2px; background: var(--bg2); overflow: hidden; }
+  .tl-progresso i { display: block; height: 100%; width: calc(var(--p, 10) * 1%); background: var(--ink); }
+
+  .tl-lista { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--line-strong); }
+  .tl-item {
+    position: relative; display: grid; grid-template-columns: 40px 1fr; gap: 8px;
+    min-height: 46vh; padding: 0 0 40px 20px; color: var(--muted);
+    transition: color .3s;
   }
+  .tl-item::before {
+    content: ""; position: absolute; left: -8px; top: 8px; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--bg); border: 2px solid var(--line-strong);
+  }
+  .tl-item.ativo { color: var(--ink); }
+  .tl-item.ativo::before { background: var(--ink); border-color: var(--ink); }
+  .tl-n { font-size: 15px; font-weight: 600; padding-top: 4px; }
+  .tl-item h3 { margin: 0 0 10px; color: inherit; }
+  .tl-texto { margin: 0; font-family: var(--font-texto); font-size: 19px; line-height: 1.6; max-width: 52ch; }
+  .tl-item:last-child { min-height: 0; padding-bottom: 0; }
+
+  /* celular: o painel vira uma faixa fixa logo abaixo do cabeçalho */
+  @media (max-width: 860px) {
+    .tl { grid-template-columns: 1fr; gap: 24px; }
+    .tl-painel {
+      top: calc(var(--header-h) + 8px); z-index: 2; padding: 14px 18px;
+      display: grid; grid-template-columns: auto 1fr; column-gap: 16px; align-items: center;
+    }
+    .tl-passo { grid-column: 1 / -1; }
+    .tl-titulo { grid-column: 1 / -1; font-size: 18px; margin-top: 2px; }
+    .tl-painel .grande { margin: 6px 0 0; font-size: 40px; }
+    .tl-rot { font-size: 14px; align-self: end; padding-bottom: 4px; }
+    .tl-progresso { grid-column: 1 / -1; margin-top: 12px; }
+    .tl-item { min-height: 40vh; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tl-item { transition: none; } }
 </style>
