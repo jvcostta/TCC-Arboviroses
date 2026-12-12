@@ -95,9 +95,9 @@ export function iniciaHero(hero: HTMLElement): void {
   const col = { dengue: '', chik: '', ink: '', bg: '', card: '' };
   let W = 0, H = 0, T = 0, raf = 0, visivel = true;
   let parts: Particula[] = [];
-  let selecionado: Virus = 'dengue';
   const mouse = { x: 0, y: 0, on: false };
-  const vir = { x: 0, y: 0, R: 0, ay: 0.6, ax: 0.38, theta: 0.9 };
+  // os dois vírions lado a lado: Dengue à esquerda, Chikungunya à direita
+  const vir = { d: { x: 0, y: 0 }, c: { x: 0, y: 0 }, R: 0, ay: 0.6, ax: 0.38, theta: 0.9 };
   // áreas de texto: partículas esmaecem ali para não competir com a leitura
   let evitar: Ret[] = [];
   const dentroDoTexto = (x: number, y: number) =>
@@ -115,9 +115,10 @@ export function iniciaHero(hero: HTMLElement): void {
     cx!.setTransform(d, 0, 0, d, 0, 0);
     const rh = hero.getBoundingClientRect();
     const rp = palco!.getBoundingClientRect();
-    vir.x = rp.left - rh.left + rp.width / 2;
-    vir.y = rp.top - rh.top + rp.height / 2;
-    vir.R = Math.max(50, Math.min(rp.width * 0.2, rp.height * 0.3, 120));
+    const cy = rp.top - rh.top + rp.height / 2;
+    vir.d = { x: rp.left - rh.left + rp.width * 0.25, y: cy };
+    vir.c = { x: rp.left - rh.left + rp.width * 0.75, y: cy };
+    vir.R = Math.max(34, Math.min(rp.width * 0.2, rp.height * 0.36, 110));
     const folga = 18;
     evitar = [...hero.querySelectorAll<HTMLElement>('[data-evitar]')].map((el) => {
       const r = el.getBoundingClientRect();
@@ -134,13 +135,12 @@ export function iniciaHero(hero: HTMLElement): void {
         x: rnd(0, W), y: rnd(0, H), z: rnd(0.35, 1), d,
         r: d ? rnd(9, 15) : rnd(8, 13), rot: rnd(0, TAU), vr: rnd(-0.004, 0.004),
         vx: rnd(-0.18, 0.18), vy: rnd(-0.12, 0.12), n: d ? 12 : 9, s: 1,
-        f: alvoFoco(d),
+        f: 1,
       });
     }
     parts.sort((a, b) => a.z - b.z);
   }
 
-  const alvoFoco = (d: boolean) => ((d ? 'dengue' : 'chik') === selecionado ? 1 : 0.22);
 
   // ---- partícula pequena (a mesma linguagem do protótipo) ----
   function particula(p: Particula) {
@@ -170,8 +170,7 @@ export function iniciaHero(hero: HTMLElement): void {
   }
 
   // ---- vírion grande: Dengue (esfera lisa e densa, simetria icosaédrica sugerida) ----
-  function virionDengue() {
-    const { x: ox, y: oy, R } = vir;
+  function virionDengue(ox: number, oy: number, R: number) {
     const c = col.dengue;
     cx!.save();
     cx!.fillStyle = c; cx!.strokeStyle = c;
@@ -210,8 +209,7 @@ export function iniciaHero(hero: HTMLElement): void {
   }
 
   // ---- vírion grande: Chikungunya (esférico, 80 espículas em trímeros) ----
-  function virionChik() {
-    const { x: ox, y: oy, R } = vir;
+  function virionChik(ox: number, oy: number, R: number) {
     const c = col.chik;
     cx!.save();
     cx!.fillStyle = c; cx!.strokeStyle = c;
@@ -289,16 +287,19 @@ export function iniciaHero(hero: HTMLElement): void {
     cx!.restore();
   }
 
-  /** Órbita inclinada em torno do vírion; z < 0 passa por trás. */
+  /** Trajetória em oito em volta dos dois vírions: em cada laço o mosquito
+   *  passa por trás de um lado do vírion e pela frente do outro. */
   function orbita() {
-    const Ro = vir.R * 2.1;
-    const th = vir.theta;
-    const x = vir.x + Math.cos(th) * Ro;
-    const y = vir.y + Math.sin(th) * Ro * 0.3 - Math.cos(th) * Ro * 0.12;
-    const z = Math.sin(th);
-    const dx = -Math.sin(th) * Ro, dy = Math.cos(th) * Ro * 0.3 + Math.sin(th) * Ro * 0.12;
-    const k = Math.max(0.95, Math.min(1.6, vir.R / 75)) * (0.85 + 0.15 * z);
-    return { x, y, z, ang: Math.atan2(dy, dx), k };
+    const mx = (vir.d.x + vir.c.x) / 2, my = vir.d.y;
+    const A = (vir.c.x - vir.d.x) / 2 + vir.R * 1.15;
+    const B = vir.R * 1.5;
+    const t = vir.theta;
+    const x = mx + A * Math.sin(t);
+    const y = my + B * Math.sin(t) * Math.cos(t);
+    const dx = A * Math.cos(t), dy = B * Math.cos(2 * t);
+    const frente = Math.cos(t) > 0;
+    const k = Math.max(0.75, Math.min(1.35, vir.R / 72));
+    return { x, y, ang: Math.atan2(dy, dx), k, frente, ladoDengue: x < mx };
   }
 
   function quadro() {
@@ -326,7 +327,7 @@ export function iniciaHero(hero: HTMLElement): void {
         }
       }
       p.s += (alvo - p.s) * (animar ? 0.08 : 1);
-      const alvoF = alvoFoco(p.d) * (dentroDoTexto(p.x, p.y) ? 0.12 : 1);
+      const alvoF = dentroDoTexto(p.x, p.y) ? 0.12 : 1;
       p.f += (alvoF - p.f) * (animar ? 0.08 : 1);
       const m = 40;
       if (p.x < -m) p.x = W + m; if (p.x > W + m) p.x = -m;
@@ -334,12 +335,15 @@ export function iniciaHero(hero: HTMLElement): void {
       particula(p);
     }
 
-    // vírion em destaque com o mosquito em órbita
-    if (animar) { vir.ay += 0.004; vir.theta += 0.0075; }
+    // os dois vírions, com o mosquito passando entre eles
+    if (animar) { vir.ay += 0.004; vir.theta += 0.009; }
     const mo = orbita();
-    if (mo.z < 0) mosquito(mo.x, mo.y, mo.ang, mo.k);
-    if (selecionado === 'dengue') virionDengue(); else virionChik();
-    if (mo.z >= 0) mosquito(mo.x, mo.y, mo.ang, mo.k);
+    const desenhaD = () => virionDengue(vir.d.x, vir.d.y, vir.R);
+    const desenhaC = () => virionChik(vir.c.x, vir.c.y, vir.R);
+    const [perto2, longe2] = mo.ladoDengue ? [desenhaD, desenhaC] : [desenhaC, desenhaD];
+    longe2();
+    if (mo.frente) { perto2(); mosquito(mo.x, mo.y, mo.ang, mo.k); }
+    else { mosquito(mo.x, mo.y, mo.ang, mo.k); perto2(); }
 
     // rótulo da partícula mais próxima
     if (perto) {
@@ -363,18 +367,6 @@ export function iniciaHero(hero: HTMLElement): void {
     if (RM.matches) { T = 40; quadro(); } else raf = requestAnimationFrame(quadro);
   }
   const redesenhaSeParado = () => { if (RM.matches || !visivel) quadro(); };
-
-  // seletor Dengue / Chikungunya
-  const botoes = hero.querySelectorAll<HTMLButtonElement>('[data-virus]');
-  const fichas = hero.querySelectorAll<HTMLElement>('[data-ficha]');
-  botoes.forEach((b) =>
-    b.addEventListener('click', () => {
-      selecionado = b.dataset.virus as Virus;
-      botoes.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-      fichas.forEach((f) => (f.hidden = f.dataset.ficha !== selecionado));
-      redesenhaSeParado();
-    }),
-  );
 
   hero.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;

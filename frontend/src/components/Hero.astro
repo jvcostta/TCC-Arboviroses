@@ -1,9 +1,8 @@
 ---
 import { base } from '../data/resultados';
-import { virus, vetor } from '../data/virus';
+import { virus } from '../data/virus';
 import { pct } from '../lib/formato';
 
-const fichas = (['dengue', 'chik'] as const).map((id) => ({ id, ...virus[id] }));
 ---
 <section
   class="hero"
@@ -31,24 +30,10 @@ const fichas = (['dengue', 'chik'] as const).map((id) => ({ id, ...virus[id] }))
 
     <div class="hero-virion">
       <div class="palco" data-palco aria-hidden="true"></div>
-      <div class="foco" role="group" aria-labelledby="foco-titulo" data-evitar>
-        <p class="foco-titulo" id="foco-titulo">Destacar na cena</p>
-        <div class="seg">
-          {fichas.map((f, i) => (
-            <button type="button" class:list={['seg-op', f.id]} data-virus={f.id} aria-pressed={i === 0 ? 'true' : 'false'}>
-              <i class:list={['ponto', f.id]} aria-hidden="true"></i>{f.nome}
-            </button>
-          ))}
-        </div>
-        {fichas.map((f, i) => (
-          <dl class="ficha" data-ficha={f.id} hidden={i !== 0}>
-            <div><dt>Família</dt><dd>{f.familia}</dd></div>
-            <div><dt>Tamanho</dt><dd>{f.tamanho}</dd></div>
-            <div><dt>Superfície</dt><dd>{f.superficie}</dd></div>
-          </dl>
-        ))}
-        <p class="vetor">{vetor}</p>
-      </div>
+      <p class="legenda-virus" data-evitar>
+        <span><i class="ponto dengue" aria-hidden="true"></i>Dengue<span class="fam">, flavivírus</span></span>
+        <span><i class="ponto chik" aria-hidden="true"></i>Chikungunya<span class="fam">, alfavírus</span></span>
+      </p>
     </div>
 
     <div class="hero-meta" data-evitar>
@@ -98,26 +83,13 @@ const fichas = (['dengue', 'chik'] as const).map((id) => ({ id, ...virus[id] }))
 
   .hero-virion { display: flex; flex-direction: column; align-self: stretch; }
   .palco { flex: 1; min-height: 300px; }
-  /* legenda da figura, não cartão: o vírion e os fatos leem como uma peça só */
-  .foco { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
-  .vetor { margin: 12px 0 0; font-size: var(--fs-small); color: var(--muted); }
-  .foco-titulo { margin: 0 0 10px; font-size: var(--fs-small); color: var(--muted); }
-  .seg {
-    display: inline-flex; border: 1.5px solid var(--line-strong); border-radius: 999px;
-    padding: 3px; gap: 2px;
+  /* legenda das cores, uma sob cada vírion (centros em 25% e 75% do palco) */
+  .legenda-virus {
+    margin: 4px 0 0; display: grid; grid-template-columns: 1fr 1fr; text-align: center;
+    font-size: 15px; font-weight: 600;
   }
-  .seg-op {
-    display: inline-flex; align-items: center; gap: 8px;
-    font: inherit; font-size: 15px; border: 0; background: transparent; color: var(--muted);
-    padding: 8px 14px; min-height: 44px; border-radius: 999px; cursor: pointer;
-  }
-  .seg-op:hover { color: var(--ink); }
-  .seg-op[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
-  .ficha { margin: 14px 0 0; display: grid; gap: 8px; font-size: 15px; }
-  .ficha[hidden] { display: none; }
-  .ficha div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; }
-  .ficha dt { color: var(--muted); }
-  .ficha dd { margin: 0; }
+  .legenda-virus > span { display: block; }
+  .legenda-virus .ponto { margin-right: 8px; vertical-align: -1px; }
 
   .hero-meta {
     grid-column: 1 / -1; margin-top: 40px;
@@ -127,7 +99,6 @@ const fichas = (['dengue', 'chik'] as const).map((id) => ({ id, ...virus[id] }))
   .ponto { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
   .ponto.dengue { background: var(--dengue); }
   .ponto.chik { background: var(--chik); }
-  .seg-op[aria-pressed="true"] .ponto { box-shadow: 0 0 0 2px var(--bg); }
   .dica { margin-left: auto; }
   @media (hover: none) { .dica { display: none; } }
 
@@ -141,13 +112,11 @@ const fichas = (['dengue', 'chik'] as const).map((id) => ({ id, ...virus[id] }))
     .conhecer { display: none; }
     .palco { flex: none; height: clamp(200px, 56vw, 320px); min-height: 0; }
     .hero-virion { margin-top: 8px; }
-    .foco { text-align: center; }
-    .foco .ficha { text-align: left; }
     .hero-meta { justify-content: center; text-align: center; }
     .dica { margin-left: 0; }
   }
   @media (max-width: 420px) {
-    .ficha div { grid-template-columns: 1fr; gap: 0; }
-    .seg-op { padding: 8px 12px; }
+    .legenda-virus { font-size: 14px; }
+    .legenda-virus .fam { display: none; }
   }
 </style>
