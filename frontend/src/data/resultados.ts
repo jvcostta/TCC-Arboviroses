@@ -65,13 +65,13 @@ export const prevalencia = [
 
 /** §1, §6–§9, §11, §12 — a linha do tempo de 10 etapas. */
 export const linhaDoTempo = [
-  { titulo: 'Primeira versão', valor: '0,97', rotulo: 'acurácia do kNN, com Dengue, Chikungunya e Zika', texto: 'A união das três bases e seis classificadores produziram métricas altas demais para um diagnóstico diferencial com sintomas sobrepostos. Um número assim indica vazamento.' }, // §1, §6
-  { titulo: 'Primeiro vazamento', valor: '~0,73', rotulo: 'acurácia depois da correção', texto: 'A classificação final (CLASSI_FIN) mapeava o agravo em cerca de 95% dos registros. Removidas as variáveis de desfecho, a acurácia caiu para cerca de 0,73 nos seis modelos.' }, // §6
+  { titulo: 'Primeira versão', valor: '97%', rotulo: 'acurácia do kNN, com Dengue, Chikungunya e Zika', texto: 'A união das três bases e seis classificadores produziram métricas altas demais para um diagnóstico diferencial com sintomas sobrepostos. Um número assim indica vazamento.' }, // §1, §6
+  { titulo: 'Primeiro vazamento', valor: '~73%', rotulo: 'acurácia depois da correção', texto: 'A classificação final (CLASSI_FIN) mapeava o agravo em cerca de 95% dos registros. Removidas as variáveis de desfecho, a acurácia caiu para cerca de 73% nos seis modelos.' }, // §6
   { titulo: 'Segundo vazamento', valor: '19', rotulo: 'campos de exame confirmatório removidos', texto: 'Pedir NS1 já revela a suspeita de Dengue; pedir sorologia de Chikungunya, a de Chikungunya. O campo preenchido entrega a hipótese, qualquer que seja o resultado.' }, // §7
-  { titulo: 'Achado da Zika', valor: '0 de 21', rotulo: 'campos do bloco clínico na ficha da Zika', texto: 'A Zika usa outra ficha, sem bloco clínico. O F1 de 0,62 era artefato do preenchimento. O escopo passou a ser Dengue contra Chikungunya.' }, // §8
-  { titulo: 'Duas decisões medidas', valor: '−0,0164', rotulo: 'de Macro-F1 ao remover raça/cor', texto: 'CS_RACA funcionava como proxy de região e saiu, com o custo medido antes. O mês do sintoma ficou: na janela comum, ele retém 79,6% da contribuição, o que indica sazonalidade real.' }, // §8.1, §9.1
-  { titulo: 'Seleção do modelo', valor: '0,7186', rotulo: 'Macro-F1 do XGBoost', texto: 'Seis algoritmos, validação cruzada com k = 5. O teste reservado foi avaliado uma única vez e deu o mesmo Macro-F1.' }, // §11.2, §11.3
-  { titulo: 'Calibração do limiar', valor: '0,56', rotulo: 'limiar que maximiza o Macro-F1', texto: 'Escolhido no treino e aplicado uma vez no teste: a revocação de Chikungunya sobe de 0,5786 para 0,6460, e a de Dengue cai de 0,8486 para 0,7962.' }, // §11.4
+  { titulo: 'Achado da Zika', valor: '0 de 21', rotulo: 'campos do bloco clínico na ficha da Zika', texto: 'A Zika usa outra ficha, sem bloco clínico. O F1 de 62% era artefato do preenchimento. O escopo passou a ser Dengue contra Chikungunya.' }, // §8
+  { titulo: 'Duas decisões medidas', valor: '−1,64 p.p.', rotulo: 'de Macro-F1 ao remover raça/cor', texto: 'CS_RACA funcionava como proxy de região e saiu, com o custo medido antes. O mês do sintoma ficou: na janela comum, ele retém 79,6% da contribuição, o que indica sazonalidade real.' }, // §8.1, §9.1
+  { titulo: 'Seleção do modelo', valor: '71,86%', rotulo: 'Macro-F1 do XGBoost', texto: 'Seis algoritmos, validação cruzada com k = 5. O teste reservado foi avaliado uma única vez e deu o mesmo Macro-F1.' }, // §11.2, §11.3
+  { titulo: 'Calibração do limiar', valor: '0,56', rotulo: 'limiar que maximiza o Macro-F1', texto: 'Escolhido no treino e aplicado uma vez no teste: a revocação de Chikungunya sobe de 57,86% para 64,60%, e a de Dengue cai de 84,86% para 79,62%.' }, // §11.4
   { titulo: 'SHAP', valor: '13 de 13', rotulo: 'direções coincidentes com a prevalência', texto: 'As variáveis binárias com contribuição acima de 1% empurram para a mesma doença em que são mais frequentes.' }, // §12.2
   { titulo: 'Camada de explicação', valor: '16 de 20', rotulo: 'preferências pela explicação gerada', texto: 'Modelo de linguagem de pesos abertos, verificador de cinco critérios e comparação com origem ocultada contra um gerador determinístico.' }, // §12.3–§12.5
   { titulo: 'Exportação', valor: '25', rotulo: 'variáveis na ordem obrigatória', texto: 'O modelo é exportado para a aplicação, com 20 casos de verificação que impedem servir colunas trocadas.' }, // §14
@@ -93,8 +93,8 @@ export const funilColunas = [
 export const zika = {
   registros: 159_749,
   colunasFicha: 38,
-  f1SemSintoma: '0,62',
-  f1Comuns: '0,0223',
+  f1SemSintoma: '62%',
+  f1Comuns: '2,23%',
 } as const;
 
 /** §11.2 — seis algoritmos, CV no treino. */
@@ -106,7 +106,7 @@ export const algoritmos = [
   { nome: 'kNN', nota: '10% do treino', acc: 0.6955, mf1: 0.6766, f1c: 0.5984, revc: 0.5596 },
   { nome: 'Naive Bayes', nota: '', acc: 0.6715, mf1: 0.6119, f1c: 0.4597, revc: 0.3446 },
 ] as const;
-export const algoritmosFaixaTopo = '0,0071'; // §11.2, Macro-F1 entre os quatro melhores
+export const algoritmosFaixaTopo = '0,71 ponto percentual'; // §11.2, Macro-F1 entre os quatro melhores
 export const algoritmosAmostra = 268_151; // §11.2, 10% do treino
 
 /** §11.3 — teste reservado, limiar 0,50. */
@@ -131,7 +131,7 @@ export const limiares = [
   { limiar: 0.5, rotulo: 'Limiar 0,50 (padrão)', acuracia: 0.7392, macroF1: 0.7186, revChik: 0.5786, revDengue: 0.8486, adotado: false },
   { limiar: 0.56, rotulo: 'Limiar 0,56 (adotado)', acuracia: 0.7353, macroF1: 0.7229, revChik: 0.646, revDengue: 0.7962, adotado: true },
 ] as const;
-export const limiarExtremo = { limiar: '0,76', revChik: '0,8506', revDengue: '0,5140' }; // §11.4
+export const limiarExtremo = { limiar: '0,76', revChik: '85,06%', revDengue: '51,40%' }; // §11.4
 export const trocaLimiar = { chikRecuperadas: '~18.300', denguePerdidas: '~20.900' }; // §11.4
 /** Chikungunyas perdidas: textos canônicos (CLAUDE.md), sempre com o limiar. */
 export const chikPerdidas = { em050: '42,1%', em056: '35,4%' }; // §12.6 item 6

@@ -1,7 +1,7 @@
 ---
 // Barras horizontais ordenadas, com troca de medida. O número fica sempre
 // escrito ao lado da barra; o eixo começa em 0.
-import { decimal, pct } from '../../lib/formato';
+import { pct } from '../../lib/formato';
 
 export interface ItemRanking {
   rotulo: string;
@@ -12,7 +12,8 @@ export interface ItemRanking {
 export interface ModoRanking {
   id: string;
   rotulo: string;
-  formato: 'dec4' | 'pct2';
+  /** pct2: valor já em pontos percentuais; fracao: métrica de 0 a 1 escrita em porcentagem */
+  formato: 'fracao' | 'pct2';
   /** máximo do eixo; sem valor, usa o maior item */
   max?: number;
 }
@@ -26,7 +27,7 @@ interface Props {
 }
 const { id, itens, modos, rotuloControle, rotuloLargura = '190px' } = Astro.props;
 const inicial = modos[0];
-const fmt = (v: number, m: ModoRanking) => (m.formato === 'dec4' ? decimal(v, 4) : pct(v));
+const fmt = (v: number, m: ModoRanking) => (m.formato === 'fracao' ? pct(v * 100) : pct(v));
 const maxDe = (m: ModoRanking) => m.max ?? Math.max(...itens.map((i) => i.valores[m.id]));
 const ordenados = [...itens].sort((a, b) => b.valores[inicial.id] - a.valores[inicial.id]);
 const posicao = new Map(ordenados.map((it, i) => [it.rotulo, i]));

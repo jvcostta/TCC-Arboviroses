@@ -15,17 +15,17 @@ const itensAlg = algoritmos.map((a) => ({
   valores: { mf1: a.mf1, acc: a.acc, f1c: a.f1c, revc: a.revc },
 }));
 const modosAlg = [
-  { id: 'mf1', rotulo: 'Macro-F1', formato: 'dec4' as const, max: 1 },
-  { id: 'acc', rotulo: 'Acurácia', formato: 'dec4' as const, max: 1 },
-  { id: 'f1c', rotulo: 'F1 Chikungunya', formato: 'dec4' as const, max: 1 },
-  { id: 'revc', rotulo: 'Revocação Chik.', formato: 'dec4' as const, max: 1 },
+  { id: 'mf1', rotulo: 'Macro-F1', formato: 'fracao' as const, max: 1 },
+  { id: 'acc', rotulo: 'Acurácia', formato: 'fracao' as const, max: 1 },
+  { id: 'f1c', rotulo: 'F1 Chikungunya', formato: 'fracao' as const, max: 1 },
+  { id: 'revc', rotulo: 'Revocação Chik.', formato: 'fracao' as const, max: 1 },
 ];
 
 const t = teste050;
 const celulas = [
   { real: 'Chikungunya', pred: 'Chikungunya', n: t.chikComoChik, de: t.suporteChik, acerto: true, cls: 'chik', txt: 'acertos' },
-  { real: 'Chikungunya', pred: 'Dengue', n: t.chikComoDengue, de: t.suporteChik, acerto: false, cls: 'chik', txt: 'chikungunyas classificadas como dengue' },
-  { real: 'Dengue', pred: 'Chikungunya', n: t.dengueComoChik, de: t.suporteDengue, acerto: false, cls: 'dengue', txt: 'dengues classificadas como chikungunya' },
+  { real: 'Chikungunya', pred: 'Dengue', n: t.chikComoDengue, de: t.suporteChik, acerto: false, cls: 'chik', txt: 'Chikungunyas classificadas como Dengue' },
+  { real: 'Dengue', pred: 'Chikungunya', n: t.dengueComoChik, de: t.suporteDengue, acerto: false, cls: 'dengue', txt: 'Dengues classificadas como Chikungunya' },
   { real: 'Dengue', pred: 'Dengue', n: t.dengueComoDengue, de: t.suporteDengue, acerto: true, cls: 'dengue', txt: 'acertos' },
 ];
 
@@ -53,7 +53,7 @@ const p0 = porCusto[0];
       no algoritmo. O <Termo t="xgboost">XGBoost</Termo> venceu pelo Macro-F1, pelo custo de treino e pela integração com o SHAP.
     </p>
 
-    <Figura class="bloco" titulo="Comparação dos algoritmos" descricao="Eixo de 0 a 1. As barras quase iguais são o resultado." origem={origem.cv}>
+    <Figura class="bloco" titulo="Comparação dos algoritmos" descricao="Eixo de 0% a 100%. As barras quase iguais são o resultado." origem={origem.cv}>
       <Ranking id="alg" itens={itensAlg} modos={modosAlg} rotuloControle="Métrica" rotuloLargura="200px" />
       <Fragment slot="legenda">SVM linear e kNN foram avaliados em 10% do treino ({inteiro(algoritmosAmostra)} registros), por custo computacional.</Fragment>
     </Figura>
@@ -63,13 +63,13 @@ const p0 = porCusto[0];
         <h3>O erro tem direção</h3>
         <p class="prose">
           No <Termo t="testeReservado">teste reservado</Termo>, avaliado uma única vez, no limiar padrão de 0,50, o modelo acerta
-          {' '}{pctDeFracao(t.acuracia)} dos casos, com Macro-F1 de {decimal(t.macroF1, 4)}, o mesmo valor estimado na
+          {' '}{pctDeFracao(t.acuracia)} dos casos, com Macro-F1 de {pctDeFracao(t.macroF1)}, o mesmo valor estimado na
           validação cruzada. O erro dominante é a Chikungunya classificada como Dengue: {chikPerdidas.em050} da classe.
         </p>
         <dl class="par num">
-          <div><dt><Termo t="acuracia">Acurácia</Termo></dt><dd class="grande">{decimal(t.acuracia, 4)}</dd></div>
-          <div><dt><Termo t="revocacao">Revocação</Termo> em Chikungunya</dt><dd class="grande chik">{decimal(t.revChik, 4)}</dd></div>
-          <div><dt>Revocação em Dengue</dt><dd class="grande dengue">{decimal(t.revDengue, 4)}</dd></div>
+          <div><dt><Termo t="acuracia">Acurácia</Termo></dt><dd class="grande">{pctDeFracao(t.acuracia)}</dd></div>
+          <div><dt><Termo t="revocacao">Revocação</Termo> em Chikungunya</dt><dd class="grande chik">{pctDeFracao(t.revChik)}</dd></div>
+          <div><dt>Revocação em Dengue</dt><dd class="grande dengue">{pctDeFracao(t.revDengue)}</dd></div>
         </dl>
         <p class="par-nota">Teste reservado, limiar 0,50.</p>
       </div>
@@ -122,16 +122,16 @@ const p0 = porCusto[0];
               <div class:list={['gl-linha', { adotado: ad }]}>
                 <span class="gl-lim num">{(l as typeof l050).limiar === 0.5 ? '0,50' : '0,56'}</span>
                 <span class="gl-trilho"><i class:list={['gl-barra', m.cls]} data-css={`--w:${(v as number) * 100}`}></i></span>
-                <span class="gl-val num">{decimal(v as number, 4)}{ex && <small>{ex}</small>}</span>
+                <span class="gl-val num">{pctDeFracao(v as number)}{ex && <small>{ex}</small>}</span>
               </div>
             ))}
           </div>
         ))}
       </div>
-      <Fragment slot="legenda">Eixo de 0 a 1. As revocações de Chikungunya e de Dengue têm o mesmo peso no gráfico: o que uma ganha, a outra perde.</Fragment>
+      <Fragment slot="legenda">Eixo de 0% a 100%. As revocações de Chikungunya e de Dengue têm o mesmo peso no gráfico: o que uma ganha, a outra perde.</Fragment>
     </Figura>
 
-    <Figura class="bloco" id="fig-custo" titulo="Limiar por razão de custo" descricao="Subir o limiar recupera Chikungunyas e perde Dengues. Arraste para ver a troca. Estas curvas são do treino, por isso em r = 1 a revocação de Chikungunya é 0,5763, e não o 0,5786 do teste." origem={origem.cv}>
+    <Figura class="bloco" id="fig-custo" titulo="Limiar por razão de custo" descricao="Subir o limiar recupera Chikungunyas e perde Dengues. Arraste para ver a troca. Estas curvas são do treino, por isso em r = 1 a revocação de Chikungunya é 57,63%, e não os 57,86% do teste." origem={origem.cv}>
       <div class="legenda">
         <span class="chave"><i class="marca chik"></i>Revocação Chikungunya</span>
         <span class="chave"><i class="marca dengue"></i>Revocação Dengue</span>
@@ -142,7 +142,7 @@ const p0 = porCusto[0];
           {[0, 0.25, 0.5, 0.75, 1].map((v) => <line x1={ml} x2={SW - mr} y1={Y(v)} y2={Y(v)} />)}
         </g>
         <g class="eixo">
-          {[0, 0.25, 0.5, 0.75, 1].map((v) => <text x={ml - 8} y={Y(v) + 5} text-anchor="end">{decimal(v)}</text>)}
+          {[0, 0.25, 0.5, 0.75, 1].map((v) => <text x={ml - 8} y={Y(v) + 5} text-anchor="end">{v * 100}%</text>)}
           {porCusto.map((p, i) => <text class:list={{ secundario: i === 3 || i === 5 }} x={X(p.limiar)} y={SH - 12} text-anchor="middle">{decimal(p.limiar)}</text>)}
         </g>
         <line class="adotado" x1={X(0.56)} x2={X(0.56)} y1={mt} y2={SH - mb} />
@@ -162,21 +162,21 @@ const p0 = porCusto[0];
         <input type="range" id="custo-r" min="0" max={porCusto.length - 1} step="1" value="0" data-custo-range />
       </div>
       <div class="leitura num" aria-live="polite">
-        <div class="chik"><b data-custo-v="revChik">{decimal(p0.revChik, 4)}</b><span>revocação Chikungunya</span></div>
-        <div class="dengue"><b data-custo-v="revDengue">{decimal(p0.revDengue, 4)}</b><span>revocação Dengue</span></div>
-        <div class="neutro"><b data-custo-v="macroF1">{decimal(p0.macroF1, 4)}</b><span>Macro-F1, limiar <span data-custo-v="limiar">{decimal(p0.limiar)}</span></span></div>
+        <div class="chik"><b data-custo-v="revChik">{pctDeFracao(p0.revChik)}</b><span>revocação Chikungunya</span></div>
+        <div class="dengue"><b data-custo-v="revDengue">{pctDeFracao(p0.revDengue)}</b><span>revocação Dengue</span></div>
+        <div class="neutro"><b data-custo-v="macroF1">{pctDeFracao(p0.macroF1)}</b><span>Macro-F1, limiar <span data-custo-v="limiar">{decimal(p0.limiar)}</span></span></div>
       </div>
       <Fragment slot="legenda">
         Curvas estimadas no treino por validação cruzada. r é o custo de deixar passar uma Chikungunya dividido
         pelo custo de deixar passar uma Dengue; escolher r é decisão de protocolo assistencial, não do modelo.
-        Eixo vertical de 0 a 1, para as revocações e o Macro-F1.
+        Eixo vertical de 0% a 100%.
       </Fragment>
     </Figura>
   </div>
 </section>
 
 <script>
-  import { decimal } from '../../lib/formato';
+  import { decimal, pctDeFracao } from '../../lib/formato';
   import { porCusto } from '../../data/resultados';
   const fig = document.getElementById('fig-custo');
   if (fig) {
@@ -197,9 +197,9 @@ const p0 = porCusto[0];
       });
       rOut.textContent = decimal(p.r, 1);
       const set = (k: string, v: string) => { const el = fig.querySelector(`[data-custo-v="${k}"]`); if (el) el.textContent = v; };
-      set('revChik', decimal(p.revChik, 4));
-      set('revDengue', decimal(p.revDengue, 4));
-      set('macroF1', decimal(p.macroF1, 4));
+      set('revChik', pctDeFracao(p.revChik));
+      set('revDengue', pctDeFracao(p.revDengue));
+      set('macroF1', pctDeFracao(p.macroF1));
       set('limiar', decimal(p.limiar));
     });
   }

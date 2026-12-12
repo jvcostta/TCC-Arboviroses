@@ -1,12 +1,12 @@
 ---
 import { limiares, chikPerdidas } from '../../data/resultados';
-import { decimal } from '../../lib/formato';
+import { pctDeFracao } from '../../lib/formato';
 
 const [l050, l056] = limiares;
 const limites = [
   {
     titulo: 'Não é diagnóstico',
-    texto: `É apoio à decisão na triagem. Uma acurácia de ${decimal(l056.acuracia, 4)} no limiar adotado (${decimal(l050.acuracia, 4)} no 0,50) não autoriza uso autônomo.`,
+    texto: `É apoio à decisão na triagem. Uma acurácia de ${pctDeFracao(l056.acuracia)} no limiar adotado (${pctDeFracao(l050.acuracia)} no 0,50) não autoriza uso autônomo.`,
   },
   {
     titulo: 'Deixa passar chikungunyas',
