@@ -60,7 +60,7 @@ function gira([x, y, z]: V3, ay: number, ax: number): V3 {
 
 const ICO = icosaedro();
 const ESPICULAS = esfera(80);
-// 90 posições para os dímeros da proteína E na superfície da dengue
+// 90 posições para os dímeros da proteína E na superfície da Dengue
 const DIMEROS = esfera(90).map((p, i) => ({ p, giro: (i % 3) * (Math.PI / 3) }));
 // arestas do icosaedro, só como sugestão da simetria
 const ARESTAS: [number, number][] = (() => {
@@ -169,7 +169,7 @@ export function iniciaHero(hero: HTMLElement): void {
     cx!.restore();
   }
 
-  // ---- vírion grande: dengue (esfera lisa e densa, simetria icosaédrica sugerida) ----
+  // ---- vírion grande: Dengue (esfera lisa e densa, simetria icosaédrica sugerida) ----
   function virionDengue() {
     const { x: ox, y: oy, R } = vir;
     const c = col.dengue;
@@ -209,7 +209,7 @@ export function iniciaHero(hero: HTMLElement): void {
     cx!.restore();
   }
 
-  // ---- vírion grande: chikungunya (esférico, 80 espículas em trímeros) ----
+  // ---- vírion grande: Chikungunya (esférico, 80 espículas em trímeros) ----
   function virionChik() {
     const { x: ox, y: oy, R } = vir;
     const c = col.chik;

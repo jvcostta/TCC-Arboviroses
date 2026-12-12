@@ -193,7 +193,7 @@ export function iniciaTestar(): void {
 
     // um único aviso, logo abaixo da classe: empate e, quando couber, a nota do limiar
     const notaLimiar = r.classe === 'Chikungunya' && pD >= 0.5 && pD < LIMIAR
-      ? 'A probabilidade de dengue passa de 50%, mas o limiar de decisão adotado é 0,56: abaixo dele, o caso é classificado como chikungunya.'
+      ? 'A probabilidade de Dengue passa de 50%, mas o limiar de decisão adotado é 0,56: abaixo dele, o caso é classificado como Chikungunya.'
       : null;
     if (r.faixa_incerta) {
       const av = el('div', 'aviso-empate');
@@ -204,10 +204,10 @@ export function iniciaTestar(): void {
       raiz.append(el('p', 'nota-limiar', notaLimiar));
     }
 
-    // barra: P(dengue) da esquerda; faixa de 45% a 55% e marca do limiar de 0,56
+    // barra: P(Dengue) da esquerda; faixa de 45% a 55% e marca do limiar de 0,56
     const barra = el('div', 'pbar');
     barra.setAttribute('role', 'img');
-    barra.setAttribute('aria-label', `Probabilidade de dengue ${pct(pD * 100)}. Faixa de incerteza de 45% a 55%. Limiar de decisão em 56%.`);
+    barra.setAttribute('aria-label', `Probabilidade de Dengue ${pct(pD * 100)}. Faixa de incerteza de 45% a 55%. Limiar de decisão em 56%.`);
     const fill = el('i', 'pbar-d');
     barra.append(fill, el('i', 'pbar-faixa'), el('i', 'pbar-limiar'));
     barra.style.setProperty('--p', reduz() ? String(pD * 100) : '0');
@@ -216,7 +216,7 @@ export function iniciaTestar(): void {
     ['0%', '45%', '55%', '56%', '100%'].forEach((t, i) => { const s = el('span', `e${i}`, t); eixo.append(s); });
     raiz.append(barra, eixo);
     const leg = el('p', 'pbar-leg');
-    leg.append(el('span', 'k-d', 'Barra: probabilidade de dengue, de 0% a 100%. '), el('span', 'k-f', 'Faixa âmbar: 45% a 55%, as duas doenças praticamente empatadas. '), el('span', 'k-l', 'Traço: limiar de decisão de 0,56.'));
+    leg.append(el('span', 'k-d', 'Barra: probabilidade de Dengue, de 0% a 100%. '), el('span', 'k-f', 'Faixa âmbar: 45% a 55%, as duas doenças praticamente empatadas. '), el('span', 'k-l', 'Traço: limiar de decisão de 0,56.'));
     raiz.append(leg);
 
 

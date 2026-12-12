@@ -65,21 +65,21 @@ export const prevalencia = [
 
 /** §1, §6–§9, §11, §12 — a linha do tempo de 10 etapas. */
 export const linhaDoTempo = [
-  { titulo: 'Primeira versão', valor: '0,97', rotulo: 'acurácia do kNN, com dengue, chikungunya e zika', texto: 'A união das três bases e seis classificadores produziram métricas altas demais para um diagnóstico diferencial com sintomas sobrepostos. Um número assim indica vazamento.' }, // §1, §6
+  { titulo: 'Primeira versão', valor: '0,97', rotulo: 'acurácia do kNN, com Dengue, Chikungunya e Zika', texto: 'A união das três bases e seis classificadores produziram métricas altas demais para um diagnóstico diferencial com sintomas sobrepostos. Um número assim indica vazamento.' }, // §1, §6
   { titulo: 'Primeiro vazamento', valor: '~0,73', rotulo: 'acurácia depois da correção', texto: 'A classificação final (CLASSI_FIN) mapeava o agravo em cerca de 95% dos registros. Removidas as variáveis de desfecho, a acurácia caiu para cerca de 0,73 nos seis modelos.' }, // §6
-  { titulo: 'Segundo vazamento', valor: '19', rotulo: 'campos de exame confirmatório removidos', texto: 'Pedir NS1 já revela a suspeita de dengue; pedir sorologia de chikungunya, a de chikungunya. O campo preenchido entrega a hipótese, qualquer que seja o resultado.' }, // §7
-  { titulo: 'Achado da Zika', valor: '0 de 21', rotulo: 'campos do bloco clínico na ficha da Zika', texto: 'A Zika usa outra ficha, sem bloco clínico. O F1 de 0,62 era artefato do preenchimento. O escopo passou a ser dengue contra chikungunya.' }, // §8
+  { titulo: 'Segundo vazamento', valor: '19', rotulo: 'campos de exame confirmatório removidos', texto: 'Pedir NS1 já revela a suspeita de Dengue; pedir sorologia de Chikungunya, a de Chikungunya. O campo preenchido entrega a hipótese, qualquer que seja o resultado.' }, // §7
+  { titulo: 'Achado da Zika', valor: '0 de 21', rotulo: 'campos do bloco clínico na ficha da Zika', texto: 'A Zika usa outra ficha, sem bloco clínico. O F1 de 0,62 era artefato do preenchimento. O escopo passou a ser Dengue contra Chikungunya.' }, // §8
   { titulo: 'Duas decisões medidas', valor: '−0,0164', rotulo: 'de Macro-F1 ao remover raça/cor', texto: 'CS_RACA funcionava como proxy de região e saiu, com o custo medido antes. O mês do sintoma ficou: na janela comum, ele retém 79,6% da contribuição, o que indica sazonalidade real.' }, // §8.1, §9.1
   { titulo: 'Seleção do modelo', valor: '0,7186', rotulo: 'Macro-F1 do XGBoost', texto: 'Seis algoritmos, validação cruzada com k = 5. O teste reservado foi avaliado uma única vez e deu o mesmo Macro-F1.' }, // §11.2, §11.3
-  { titulo: 'Calibração do limiar', valor: '0,56', rotulo: 'limiar que maximiza o Macro-F1', texto: 'Escolhido no treino e aplicado uma vez no teste: a revocação de chikungunya sobe de 0,5786 para 0,6460, e a de dengue cai de 0,8486 para 0,7962.' }, // §11.4
+  { titulo: 'Calibração do limiar', valor: '0,56', rotulo: 'limiar que maximiza o Macro-F1', texto: 'Escolhido no treino e aplicado uma vez no teste: a revocação de Chikungunya sobe de 0,5786 para 0,6460, e a de Dengue cai de 0,8486 para 0,7962.' }, // §11.4
   { titulo: 'SHAP', valor: '13 de 13', rotulo: 'direções coincidentes com a prevalência', texto: 'As variáveis binárias com contribuição acima de 1% empurram para a mesma doença em que são mais frequentes.' }, // §12.2
-  { titulo: 'Camada de explicação', valor: '16 de 20', rotulo: 'preferências pela explicação gerada', texto: 'Modelo de linguagem de pesos abertos, verificador de cinco critérios e comparação cega com um gerador determinístico.' }, // §12.3–§12.5
+  { titulo: 'Camada de explicação', valor: '16 de 20', rotulo: 'preferências pela explicação gerada', texto: 'Modelo de linguagem de pesos abertos, verificador de cinco critérios e comparação com origem ocultada contra um gerador determinístico.' }, // §12.3–§12.5
   { titulo: 'Exportação', valor: '25', rotulo: 'variáveis na ordem obrigatória', texto: 'O modelo é exportado para a aplicação, com 20 casos de verificação que impedem servir colunas trocadas.' }, // §14
 ] as const;
 
 /** §3 e §3.1 — funil de colunas em sete etapas. */
 export const funilColunas = [
-  { etapa: 'União das três bases', removidas: 0, restantes: 124, motivo: 'Dengue, chikungunya e zika, com esquemas diferentes unidos pelo nome da coluna.', exemplos: [] },
+  { etapa: 'União das três bases', removidas: 0, restantes: 124, motivo: 'Dengue, Chikungunya e Zika, com esquemas diferentes unidos pelo nome da coluna.', exemplos: [] },
   { etapa: 'Controle de lote e vínculo', removidas: 3, restantes: 121, motivo: 'Campos de fluxo, sem conteúdo clínico, não exportados.', exemplos: ['IN_VINCULA', 'NU_LOTE_I', 'TPUNINOT'] },
   { etapa: 'Irrelevância clínica', removidas: 20, restantes: 101, motivo: 'Geografia faria o modelo memorizar regiões em epidemia; escolaridade, ocupação e datas de fluxo não descrevem o quadro.', exemplos: ['UF', 'ID_MUNICIP', 'CS_ESCOL_N', 'DT_NOTIFIC'] },
   { etapa: 'Vazamento de desfecho', removidas: 6, restantes: 95, motivo: 'Classificação final, evolução e hospitalização só existem depois da investigação.', exemplos: ['CLASSI_FIN', 'EVOLUCAO', 'HOSPITALIZ', 'NU_ANO'] },

@@ -45,7 +45,7 @@ const P = (v: number) => ((v - 1) / 4) * 100; // escala de 1 a 5 em %
         </Fragment>
       </Figura>
 
-      <Figura titulo="Avaliação humana às cegas" descricao="Em 20 casos pareados, com a ordem dos textos sorteada." origem={origem.humana}>
+      <Figura titulo="Avaliação humana com origem ocultada" descricao="Em 20 casos pareados, com a ordem dos textos sorteada." origem={origem.humana}>
         <p class="grande num">{humana.preferencias} de {humana.casos}</p>
         <p class="muted pref-txt">preferiram a explicação gerada pelo modelo de linguagem</p>
         <div class="pref" aria-hidden="true">

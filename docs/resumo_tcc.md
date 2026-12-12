@@ -1,7 +1,7 @@
 # Resumo dos resultados do TCC: da coleta ao modelo atual
 
 **Autor:** João Victor Costa Andrade. **Orientador:** Prof. Dr. Glauco Vitor Pedrosa. UnB, FGA, 2026.
-**Tema:** triagem entre dengue e chikungunya a partir do SINAN, com camada de explicação em linguagem natural.
+**Tema:** triagem entre Dengue e Chikungunya a partir do SINAN, com camada de explicação em linguagem natural.
 
 **Para que serve este arquivo.** É a fonte única de fatos para montar prompts e textos posteriores (aplicação web, site, apresentação, resumo). Tudo aqui foi extraído de `metodologia.tex`, `resultados.tex`, `apresentacao_final.md`, das saídas CSV/JSON em `auditoria/`, `eda/`, `experimento_abc/`, `ablacao_sensiveis/`, `confundimento_mes/`, `modelos_finais/`, `avaliacao_humana/` e dos scripts `01` a `15`. Nenhum valor foi estimado ou arredondado por conta própria. A seção 13 lista as divergências que encontrei entre as fontes; leia-a antes de reutilizar um número.
 
@@ -42,10 +42,10 @@
 
 ## 1. Linha do tempo do trabalho
 
-1. **TCC-1.** União de três bases (dengue, chikungunya, zika), seis classificadores, acurácia de 0,97 com kNN. Suspeita de vazamento.
+1. **TCC-1.** União de três bases (Dengue, Chikungunya, Zika), seis classificadores, acurácia de 0,97 com kNN. Suspeita de vazamento.
 2. **Detecção do primeiro vazamento.** `CLASSI_FIN` e outras variáveis de desfecho. Acurácia cai de 0,97 para ~0,73.
 3. **Detecção do segundo vazamento.** 19 campos de exame confirmatório, cuja solicitação já revela a hipótese diagnóstica.
-4. **Achado da Zika.** O bloco clínico não existe nos arquivos de Zika. O F1 de 0,62 da Zika era artefato. Escopo reduzido a dengue × chikungunya.
+4. **Achado da Zika.** O bloco clínico não existe nos arquivos de Zika. O F1 de 0,62 da Zika era artefato. Escopo reduzido a Dengue × Chikungunya.
 5. **Duas decisões medidas.** Remoção de `CS_RACA` (proxy de região) e teste de confundimento do mês.
 6. **Seleção do modelo.** Seis algoritmos, validação cruzada k=5, XGBoost vence; teste reservado avaliado uma única vez.
 7. **Calibração do limiar** sobre o treino (0,56).
@@ -61,7 +61,7 @@
 
 - Portal de Dados Abertos do Ministério da Saúde, mantido a partir do SINAN: `https://dadosabertos.saude.gov.br/dataset?groups=arboviroses`.
 - Três bases, uma por agravo: Dengue, Chikungunya, Zika.
-- **Janela inicial:** triênio 2024 a 2026, os três agravos. Resultou em **9.063.003 registros**, dominados pela dengue (epidemia de 2024).
+- **Janela inicial:** triênio 2024 a 2026, os três agravos. Resultou em **9.063.003 registros**, dominados pela Dengue (epidemia de 2024).
 - **Ampliação:** para aumentar as classes minoritárias, Chikungunya e Zika foram estendidas para 2021 a 2026; a Dengue ficou em 2024 a 2026.
 
 ### 2.2 Base consolidada (união)
@@ -231,7 +231,7 @@ As unidades 0, 1 e 2 viram idade zero: 13.925 registros (0,40%), recém-nascidos
 
 ## 7. Segundo vazamento: exames confirmatórios
 
-A **solicitação** do exame é agravo-específica: NS1 só se pede sob suspeita de dengue; sorologia S1/S2 sob suspeita de chikungunya; neutralização (PRNT) sob suspeita de zika. O campo preenchido já revela a hipótese de quem preencheu a ficha, independentemente do resultado. Dos 19 campos, 14 têm concentração acima de 90% e quatro acima de 99%. Nenhum é preenchido em registros de Zika.
+A **solicitação** do exame é agravo-específica: NS1 só se pede sob suspeita de Dengue; sorologia S1/S2 sob suspeita de Chikungunya; neutralização (PRNT) sob suspeita de Zika. O campo preenchido já revela a hipótese de quem preencheu a ficha, independentemente do resultado. Dos 19 campos, 14 têm concentração acima de 90% e quatro acima de 99%. Nenhum é preenchido em registros de Zika.
 
 | Variável | Dengue (%) | Chikungunya (%) | Zika (%) | Concentração máx. (%) |
 |---|---|---|---|---|
@@ -393,10 +393,10 @@ Média ponderada: precisão 0,7372; revocação 0,7392; F1 0,7330.
 | Melhor Macro-F1 | **0,56** | 0,7353 | **0,7229** | **0,6460** | 0,7962 |
 | Rev. Chik. ≥ 85% | 0,76 | 0,6505 | 0,6499 | 0,8506 | 0,5140 |
 
-- Troca de 0,50 para 0,56: revocação de Chikungunya +6,74 pontos, Dengue −5,24 pontos; em números absolutos, ~18.300 chikungunyas recuperadas ao custo de ~20.900 dengues perdidas (troca quase de um para um); acurácia cai 0,0039.
+- Troca de 0,50 para 0,56: revocação de Chikungunya +6,74 pontos, Dengue −5,24 pontos; em números absolutos, ~18.300 Chikungunyas recuperadas ao custo de ~20.900 Dengues perdidas (troca quase de um para um); acurácia cai 0,0039.
 - O limiar **não cria capacidade discriminativa**: exigir 85% de revocação de Chikungunya derruba a Dengue a 0,5140, pouco acima do acaso.
 
-**Limiar ótimo por razão de custo r** (r = custo de deixar passar uma chikungunya ÷ custo de deixar passar uma dengue; estimado no treino; r não foi arbitrado, é decisão de protocolo assistencial):
+**Limiar ótimo por razão de custo r** (r = custo de deixar passar uma Chikungunya ÷ custo de deixar passar uma Dengue; estimado no treino; r não foi arbitrado, é decisão de protocolo assistencial):
 
 | r | Limiar | Rev. Chik. | Rev. Dengue | Macro-F1 |
 |---|---|---|---|---|
@@ -510,7 +510,7 @@ Nenhuma das 60 explicações apresentou cifra inventada, e nenhuma inverteu o se
 | 171004 | omitiu `ARTRALGIA` | **falha real** |
 | 516323 | omitiu `ARTRALGIA` | **falha real** |
 
-Duas falhas reais em 60 (3,3%), ambas com o mesmo padrão: o achado omitido pesava **por estar ausente**. A verificação de direção não cobre achados ausentes (a redação correta posiciona o sinal junto da doença oposta, "a ausência de artralgia, típica da chikungunya, favorece dengue"); o verificador não foi calibrado contra as próprias reprovações para evitar ajuste ao resultado desejado.
+Duas falhas reais em 60 (3,3%), ambas com o mesmo padrão: o achado omitido pesava **por estar ausente**. A verificação de direção não cobre achados ausentes (a redação correta posiciona o sinal junto da doença oposta, "a ausência de artralgia, típica da Chikungunya, favorece dengue"); o verificador não foi calibrado contra as próprias reprovações para evitar ajuste ao resultado desejado.
 
 ### 12.5 Avaliação humana (pareada e cega)
 
@@ -538,30 +538,30 @@ Duas falhas reais em 60 (3,3%), ambas com o mesmo padrão: o achado omitido pesa
 3. Cegamento imperfeito: os textos diferem em extensão (~55 contra ~105 palavras), o que revela a origem e favorece o LLM.
 4. N pequeno (20 casos pareados).
 5. Dados retrospectivos de notificação, sem validação prospectiva em serviço. Desempenho de 0,74 não autoriza uso autônomo.
-6. O modelo deixa passar 42,1% das chikungunyas no limiar 0,50 (35,4% em 0,56).
+6. O modelo deixa passar 42,1% das Chikungunyas no limiar 0,50 (35,4% em 0,56).
 7. A avaliação mede qualidade da explicação, não efeito sobre a decisão do profissional.
 8. Inferência por API de terceiro no protótipo.
 9. A verificação automática de direção não cobre achados ausentes.
 
 ---
 
-## 13. Divergências entre as fontes (resolver antes de reutilizar)
+## 13. Divergências entre as fontes (situação em 06/12/2026)
 
-| # | Divergência | Onde | Sugestão |
+| # | Divergência | Onde | Situação |
 |---|---|---|---|
-| 1 | Participação clínica por SHAP: **78,75%** (tabela da monografia, 77,86 + 0,89) contra **78,86%** (slide 10 de `apresentacao_final.md`) | monografia × apresentação | usar 78,75%; o briefing também usa 78,75% |
-| 2 | Pergunta de preferência: o método diz "subamostra de 40 para a preferência e 20 para as notas"; os resultados e a apresentação reportam preferência em **20** casos (16 de 20) | `metodologia.tex` × `resultados.tex` | usar 16 de 20 |
-| 3 | A monografia ora fala em "26 variáveis" (antes de tirar `CS_RACA`), ora em 25; o diagrama de arquitetura diz "23 features"; o fluxo fala em "oito etapas" e a tabela em sete | `metodologia.tex`, `resultados.tex` | modelo final = **25 variáveis**, funil de **sete etapas** |
-| 4 | Etapa 2: 11 colunas geográficas na tabela, mas o texto da seção de raça cita "doze colunas geográficas" | `metodologia.tex` | usar 11 (total da etapa = 20) |
+| 1 | Participação clínica por SHAP: **78,75%** (tabela da monografia, 77,86 + 0,89) contra **78,86%** (slide 10 de `apresentacao_final.md`) | monografia × apresentação | **Resolvida:** monografia e site usam 78,75% |
+| 2 | Pergunta de preferência: o método diz "subamostra de 40 para a preferência e 20 para as notas"; os resultados e a apresentação reportam preferência em **20** casos (16 de 20) | `metodologia.tex` × `resultados.tex` | **Resolvida:** método diz 40 sorteados e 20 avaliados; 16 de 20 |
+| 3 | A monografia ora fala em "26 variáveis" (antes de tirar `CS_RACA`), ora em 25; o diagrama de arquitetura diz "23 features"; o fluxo fala em "oito etapas" e a tabela em sete | `metodologia.tex`, `resultados.tex` | **Resolvida:** 25 variáveis (26 antes de CS_RACA), diagrama e fluxo corrigidos, sete etapas |
+| 4 | Etapa 2: 11 colunas geográficas na tabela, mas o texto da seção de raça cita "doze colunas geográficas" | `metodologia.tex` | **Resolvida:** texto corrigido para onze |
 | 5 | Snippet de undersampling usa alvo de 3.500.000 registros; o total real foi 3.511.662 (Dengue 1.992.951) | `metodologia.tex` | descrever como "~3,5 milhões", sem afirmar o alvo exato |
 | 6 | O funil de `auditoria/auditoria_funil.csv` (24/09) ainda tem oito etapas (24 variáveis mantidas); a monografia (07/10) suprimiu a oitava | `auditoria/` × `metodologia.tex` | a monografia vale |
-| 7 | `CS_SEXO` tem o código 9 (ignorado) no treino (M → 0, F → 1, I → 9), mas `DOMINIOS` em `15_exporta_modelo.py` só lista 0 e 1; o briefing da aplicação aceita `"M"|"F"|"I"` | script 15 × briefing | decidir como a aplicação trata "I" (mapear para 9, que o modelo conhece) |
+| 7 | `CS_SEXO` tem o código 9 (ignorado) no treino (M → 0, F → 1, I → 9), mas `DOMINIOS` em `15_exporta_modelo.py` só lista 0 e 1; o briefing da aplicação aceita `"M"|"F"|"I"` | script 15 × briefing | **Resolvida na API:** "I" é mapeado para 9 (`api/modelo.py`) |
 | 8 | Contagens da Dengue na base balanceada: 1.992.951 (auditoria, 121 col.) e 1.992.947 (após os 4 nulos removidos); Chikungunya 1.358.962 e 1.358.948 | auditoria × tabela de distribuição | os dois estão certos, em etapas diferentes |
 | 9 | Em `apresentacao_final.md` (Apoio F) a revocação de Chikungunya em r = 1,0 é 0,5763 (CV no treino), enquanto o slide 8 mostra 0,5786 (teste) | apresentação | não são conflito: 0,5763 é CV, 0,5786 é teste |
 | 10 | `10_explicacoes_llm.py` comenta "gerar os 215 casos", enquanto `09_shap_explicabilidade.py` define `N_CASOS_PROTOCOLO = 200` | scripts | irrelevante para os resultados; só 60 foram gerados |
 | 11 | A coluna "Rev. Chik." do experimento A3 não existe em `ablacao_sensiveis/comparacao_ablacao.csv` | ablação | marquei "n/d" na tabela 9 |
 
-**Número que mais precisa de cuidado no site:** a revocação de Chikungunya muda com o limiar (0,5786 em 0,50; 0,6460 em 0,56). O briefing da aplicação usa 0,5786 e "42%" nos avisos, mas o pacote exportado opera em **0,56**. Decidir qual ponto de operação é o oficial na interface e manter os dois números coerentes.
+**Ponto de operação (decidido):** o site e a aplicação operam no limiar **0,56** (revocação de Chikungunya 0,6460, 35,4% perdidas; acurácia 0,7353) e sempre mostram ao lado o valor em 0,50 (0,5786, 42,1%; acurácia 0,7392). Avaliação humana descrita como "origem ocultada", não "cega".
 
 ---
 
@@ -578,8 +578,8 @@ Duas falhas reais em 60 (3,3%), ambas com o mesmo padrão: o achado omitido pesa
 ## 15. Mensagens que o trabalho sustenta (e as que não sustenta)
 
 **Sustenta:**
-- Um classificador de dengue contra chikungunya sobre o SINAN, sem vazamento, chega a acurácia 0,7392 e Macro-F1 0,7186 em dados nunca vistos, com validação cruzada coincidente.
-- O erro é assimétrico: 42,1% das chikungunyas são classificadas como dengue (0,50). O limiar 0,56 reduz a assimetria (35,4%), mas não cria discriminação.
+- Um classificador de Dengue contra Chikungunya sobre o SINAN, sem vazamento, chega a acurácia 0,7392 e Macro-F1 0,7186 em dados nunca vistos, com validação cruzada coincidente.
+- O erro é assimétrico: 42,1% das Chikungunyas são classificadas como Dengue (0,50). O limiar 0,56 reduz a assimetria (35,4%), mas não cria discriminação.
 - O modelo se apoia majoritariamente em sinais clínicos (artralgia, dor retro-orbital, artrite), e as direções do SHAP coincidem em 13 de 13 variáveis com a prevalência observada.
 - A fidelidade de uma explicação textual ao modelo é verificável por programa (nenhuma cifra inventada, nenhuma direção invertida em 60 explicações; 2 falhas reais, 3,3%).
 - A verificação de completude precisa ser condicional à classe (caso Zika).

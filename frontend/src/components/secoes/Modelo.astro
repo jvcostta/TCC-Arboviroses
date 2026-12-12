@@ -64,7 +64,7 @@ const p0 = porCusto[0];
         <p class="prose">
           No <Termo t="testeReservado">teste reservado</Termo>, avaliado uma única vez, no limiar padrão de 0,50, o modelo acerta
           {' '}{pctDeFracao(t.acuracia)} dos casos, com Macro-F1 de {decimal(t.macroF1, 4)}, o mesmo valor estimado na
-          validação cruzada. O erro dominante é a chikungunya classificada como dengue: {chikPerdidas.em050} da classe.
+          validação cruzada. O erro dominante é a Chikungunya classificada como Dengue: {chikPerdidas.em050} da classe.
         </p>
         <dl class="par num">
           <div><dt><Termo t="acuracia">Acurácia</Termo></dt><dd class="grande">{decimal(t.acuracia, 4)}</dd></div>
@@ -94,7 +94,7 @@ const p0 = porCusto[0];
             ))}
           </tbody>
         </table>
-        <p class="cap">As porcentagens das células são calculadas pelas contagens (114.529 de 271.790 = 42,14%). No texto, a perda de chikungunyas aparece como 42,1%, o valor arredondado do resumo.</p>
+        <p class="cap">As porcentagens das células são calculadas pelas contagens (114.529 de 271.790 = 42,14%). No texto, a perda de Chikungunyas aparece como 42,1%, o valor arredondado do resumo.</p>
       </Figura>
     </div>
 
@@ -103,9 +103,9 @@ const p0 = porCusto[0];
       <p class="prose">
         O <Termo t="limiar">limiar</Termo> de 0,50 é o padrão das bibliotecas. O 0,56, escolhido no treino e aplicado uma vez no teste,
         maximiza o Macro-F1, e é o que este site usa. Ele muda qual erro o modelo comete, sem ampliar a capacidade
-        de distinguir: recupera {trocaLimiar.chikRecuperadas} chikungunyas e perde {trocaLimiar.denguePerdidas} dengues.
+        de distinguir: recupera {trocaLimiar.chikRecuperadas} Chikungunyas e perde {trocaLimiar.denguePerdidas} Dengues.
         Levado ao extremo, um limiar de {limiarExtremo.limiar} chega a {limiarExtremo.revChik} de revocação em
-        chikungunya, mas derruba a de dengue a {limiarExtremo.revDengue}, pouco acima do acaso.
+        Chikungunya, mas derruba a de Dengue a {limiarExtremo.revDengue}, pouco acima do acaso.
       </p>
     </div>
 
@@ -131,13 +131,13 @@ const p0 = porCusto[0];
       <Fragment slot="legenda">Eixo de 0 a 1. As revocações de Chikungunya e de Dengue têm o mesmo peso no gráfico: o que uma ganha, a outra perde.</Fragment>
     </Figura>
 
-    <Figura class="bloco" id="fig-custo" titulo="Limiar por razão de custo" descricao="Subir o limiar recupera chikungunyas e perde dengues. Arraste para ver a troca. Estas curvas são do treino, por isso em r = 1 a revocação de chikungunya é 0,5763, e não o 0,5786 do teste." origem={origem.cv}>
+    <Figura class="bloco" id="fig-custo" titulo="Limiar por razão de custo" descricao="Subir o limiar recupera Chikungunyas e perde Dengues. Arraste para ver a troca. Estas curvas são do treino, por isso em r = 1 a revocação de Chikungunya é 0,5763, e não o 0,5786 do teste." origem={origem.cv}>
       <div class="legenda">
         <span class="chave"><i class="marca chik"></i>Revocação Chikungunya</span>
         <span class="chave"><i class="marca dengue"></i>Revocação Dengue</span>
         <span class="chave"><i class="marca neutro"></i>Macro-F1</span>
       </div>
-      <svg class="curvas" viewBox={`0 0 ${SW} ${SH}`} role="img" aria-label="Conforme o limiar sobe de 0,50 a 0,83, a revocação de chikungunya sobe e a de dengue desce; o Macro-F1 cai depois de 0,60.">
+      <svg class="curvas" viewBox={`0 0 ${SW} ${SH}`} role="img" aria-label="Conforme o limiar sobe de 0,50 a 0,83, a revocação de Chikungunya sobe e a de Dengue desce; o Macro-F1 cai depois de 0,60.">
         <g class="grade">
           {[0, 0.25, 0.5, 0.75, 1].map((v) => <line x1={ml} x2={SW - mr} y1={Y(v)} y2={Y(v)} />)}
         </g>
@@ -167,8 +167,8 @@ const p0 = porCusto[0];
         <div class="neutro"><b data-custo-v="macroF1">{decimal(p0.macroF1, 4)}</b><span>Macro-F1, limiar <span data-custo-v="limiar">{decimal(p0.limiar)}</span></span></div>
       </div>
       <Fragment slot="legenda">
-        Curvas estimadas no treino por validação cruzada. r é o custo de deixar passar uma chikungunya dividido
-        pelo custo de deixar passar uma dengue; escolher r é decisão de protocolo assistencial, não do modelo.
+        Curvas estimadas no treino por validação cruzada. r é o custo de deixar passar uma Chikungunya dividido
+        pelo custo de deixar passar uma Dengue; escolher r é decisão de protocolo assistencial, não do modelo.
         Eixo vertical de 0 a 1, para as revocações e o Macro-F1.
       </Fragment>
     </Figura>
