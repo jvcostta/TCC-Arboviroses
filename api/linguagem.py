@@ -181,6 +181,11 @@ class Disjuntor:
 
 disjuntor = Disjuntor()
 
+from .seguranca import LimitadorMemoria  # noqa: E402
+
+_limitador_llm = LimitadorMemoria()
+_semaforo_llm = threading.BoundedSemaphore(config.LIMITE_LLM_SIMULTANEAS)
+
 _cliente = None
 _modelo_escolhido: str | None = None
 _lock_cliente = threading.Lock()
@@ -243,6 +248,15 @@ def gerar_explicacao(caso: dict) -> tuple[str, str]:
     if disjuntor.aberto():
         logger.info("disjuntor aberto: usando gerador de referência")
         return referencia, "referencia"
+    # teto global por minuto (soma de todos os IPs): segura ataques distribuídos
+    ok, _ = _limitador_llm.permite("llm:global:min", config.LIMITE_LLM_POR_MINUTO, 60)
+    if not ok:
+        logger.info("limite global de chamadas por minuto: usando gerador de referência")
+        return referencia, "referencia"
+    # no máximo N chamadas simultâneas; não espera na fila, degrada na hora
+    if not _semaforo_llm.acquire(blocking=False):
+        logger.info("limite de chamadas simultâneas: usando gerador de referência")
+        return referencia, "referencia"
 
     try:
         texto = _explicacao_llm(caso)
@@ -252,3 +266,5 @@ def gerar_explicacao(caso: dict) -> tuple[str, str]:
         logger.warning("falha na chamada à Groq, usando referência: %s", e)
         disjuntor.registra_falha()
         return referencia, "referencia"
+    finally:
+        _semaforo_llm.release()

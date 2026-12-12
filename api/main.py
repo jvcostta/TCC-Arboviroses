@@ -3,8 +3,14 @@
 frontend. Ver briefing_aplicacao_web.md para o contrato completo."""
 
 import asyncio
+import copy
+import hashlib
+import json
 import logging
 import os
+import threading
+import time
+from collections import OrderedDict
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -94,12 +100,61 @@ async def analisar(request: Request):
 
     await verifica_turnstile(pedido.turnstile_token, ip)
 
+    # mesma ficha => mesma resposta, sem nova chamada à Groq (o modelo é determinístico)
+    chave = _chave_cache(pedido)
+    guardado = _cache_respostas.obtem(chave)
+    if guardado is not None:
+        return guardado
+
     try:
-        return await asyncio.wait_for(
+        resposta = await asyncio.wait_for(
             _processa(pedido), timeout=config.TIMEOUT_REQUISICAO_SEGUNDOS
         )
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Tempo de resposta excedido. Tente novamente.")
+    # só guarda texto redigido pela Groq e aprovado: uma degradação momentânea
+    # para a referência não fica presa no cache
+    if resposta["origem_explicacao"] == "modelo" and resposta["verificacao"]["aprovada"]:
+        _cache_respostas.guarda(chave, resposta)
+    return resposta
+
+
+class _CacheRespostas:
+    """Cache em memória com validade e tamanho máximo (descarta o mais antigo).
+    A chave é um hash da ficha; nada identifica quem enviou."""
+
+    def __init__(self, ttl: int, maximo: int):
+        self._ttl, self._maximo = ttl, maximo
+        self._itens: "OrderedDict[str, tuple[float, dict]]" = OrderedDict()
+        self._lock = threading.Lock()
+
+    def obtem(self, chave: str):
+        with self._lock:
+            item = self._itens.get(chave)
+            if item is None:
+                return None
+            criado, resposta = item
+            if time.monotonic() - criado > self._ttl:
+                del self._itens[chave]
+                return None
+            self._itens.move_to_end(chave)
+            return copy.deepcopy(resposta)
+
+    def guarda(self, chave: str, resposta: dict):
+        with self._lock:
+            self._itens[chave] = (time.monotonic(), copy.deepcopy(resposta))
+            self._itens.move_to_end(chave)
+            while len(self._itens) > self._maximo:
+                self._itens.popitem(last=False)
+
+
+_cache_respostas = _CacheRespostas(config.CACHE_TTL_SEGUNDOS, config.CACHE_MAX_ENTRADAS)
+
+
+def _chave_cache(pedido: PedidoAnalise) -> str:
+    dados = pedido.model_dump(exclude={"turnstile_token"})
+    bruto = json.dumps(dados, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(bruto.encode()).hexdigest()
 
 
 async def _processa(pedido: PedidoAnalise) -> dict:

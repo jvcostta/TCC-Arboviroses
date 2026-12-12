@@ -32,6 +32,15 @@ LIMITE_IP_POR_DIA = int(os.environ.get("LIMITE_IP_POR_DIA", "50"))
 # e ~950 tokens por caso em novembro de 2026. Fique com folga.
 LIMITE_GLOBAL_POR_DIA = int(os.environ.get("LIMITE_GLOBAL_POR_DIA", "180"))
 
+# proteções da cota da Groq contra rajadas e repetição. Ao estourar, a API
+# não falha: a explicação vem do gerador de referência.
+LIMITE_LLM_SIMULTANEAS = int(os.environ.get("LIMITE_LLM_SIMULTANEAS", "3"))
+LIMITE_LLM_POR_MINUTO = int(os.environ.get("LIMITE_LLM_POR_MINUTO", "20"))
+# mesma ficha => mesma resposta, sem nova chamada à Groq. Guarda só a resposta,
+# indexada por um hash da ficha, em memória do servidor.
+CACHE_TTL_SEGUNDOS = int(os.environ.get("CACHE_TTL_SEGUNDOS", str(24 * 3600)))
+CACHE_MAX_ENTRADAS = int(os.environ.get("CACHE_MAX_ENTRADAS", "1000"))
+
 TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")
 TURNSTILE_ATIVO = bool(TURNSTILE_SECRET_KEY)
 
