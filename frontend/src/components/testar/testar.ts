@@ -49,6 +49,18 @@ function criterio(c: string): string {
   if (!achou) return c;
   return det ? `${achou[1]} (${det.replace(/^nao citou /, '')})` : achou[1];
 }
+/** Por que a explicação veio do gerador de referência (campo motivo_referencia da API). */
+function motivoReferencia(m?: string | null): string {
+  switch (m) {
+    case 'limite_diario': return 'O limite diário de textos redigidos pelo modelo de linguagem foi atingido; ele volta no dia seguinte. ';
+    case 'sobrecarga': return 'Muitas análises ao mesmo tempo; tente de novo em um minuto para receber o texto redigido. ';
+    case 'groq_limite': return 'O serviço de redação atingiu o próprio limite de uso; tente de novo mais tarde. ';
+    case 'groq_indisponivel': return 'O serviço de redação está fora do ar; tente de novo mais tarde. ';
+    case 'texto_reprovado': return 'O texto redigido para este caso não passou na verificação automática e foi substituído. ';
+    case 'redacao_desativada': return 'A redação por modelo de linguagem não está ativada neste servidor. ';
+    default: return '';
+  }
+}
 const maiuscula = (s: string) => s.charAt(0).toLocaleUpperCase('pt-BR') + s.slice(1);
 const classeCss = (c: string) => (c === 'Dengue' ? 'dengue' : 'chik');
 
@@ -250,7 +262,7 @@ export function iniciaTestar(): void {
     secE.append(el('h3', undefined, 'Explicação'));
     const origem = doModelo
       ? 'Redigida pelo modelo de linguagem.'
-      : 'A redação em linguagem natural está indisponível no momento. A classificação e os fatores continuam válidos. O texto abaixo é o de referência, montado por regras fixas a partir dos mesmos fatores.';
+      : `A redação em linguagem natural está indisponível no momento. ${motivoReferencia(r.motivo_referencia)}A classificação e os fatores continuam válidos. O texto abaixo é o de referência, montado por regras fixas a partir dos mesmos fatores.`;
     const ver = el('div', `verif ${r.verificacao.aprovada ? 'ok' : 'falhou'}`);
     ver.append(el('p', undefined, r.verificacao.aprovada
       ? 'Verificação automática: aprovada nos cinco critérios.'

@@ -8,7 +8,7 @@ CSP: o connect-src é 'self'. Se o frontend ficar em outro domínio, esse cabeç
 Documentação interativa: /docs e /openapi.json só existem com AMBIENTE diferente de producao.
 Endpoints
 GET /api/status
-Resposta: {"modelo_disponivel": true}. Serve para health check.
+Resposta: {"modelo_disponivel": true, "redacao_por_llm_configurada", "disjuntor_groq_aberto", "limites": {...}, "hoje": {...}}. Serve para health check e para acompanhar o uso do dia (UTC): análises, respostas do cache, textos da Groq, textos de referência por motivo e a última falha da Groq. Os contadores zeram a cada dia e a cada reinício.
 
 POST /api/analisar
 Este é o endpoint principal.
@@ -61,7 +61,9 @@ atribuicoes traz os 8 fatores de maior peso, do maior para o menor.
 rotulo vem em minúsculas ("artralgia", "mês de início"). valor é "presente" ou "ausente" para sinais e comorbidades; para idade, sexo, gestação e mês, vem o valor por extenso ("42 anos", "feminino", "não gestante", "agosto").
 peso vem sem o prefixo "peso " e sem acento, em quatro níveis pela posição no ordenamento: "maior" (o 1º fator), "alto", "medio" e "menor". Não há valor numérico de contribuição na resposta.
 natureza vem sem acento: "clinica" (sinais e comorbidades) ou "nao clinica" (idade, sexo, gestação e mês).
-origem_explicacao é "modelo" (texto gerado por LLM na Groq) ou "referencia" (gerador determinístico). A referência entra quando o teto diário é atingido ou quando a verificação reprova o texto.
+origem_explicacao é "modelo" (texto gerado por LLM na Groq) ou "referencia" (gerador determinístico).
+motivo_referencia é null quando o texto veio da Groq; senão diz por que veio a referência: "limite_diario" (teto global do dia), "sobrecarga" (mais de 20 chamadas à Groq por minuto, somando todos os IPs, ou mais de 3 simultâneas), "groq_limite" (a Groq recusou por limite de uso), "groq_indisponivel" (erro, tempo esgotado ou disjuntor aberto), "texto_reprovado" (a verificação reprovou o texto) ou "redacao_desativada" (sem GROQ_API_KEY).
+A mesma ficha devolve a resposta guardada em cache por até 24 h, sem nova chamada à Groq (só respostas redigidas pela Groq e aprovadas).
 Erros (todos em {"detail": "mensagem em pt-BR"})
 
 Status	Causa

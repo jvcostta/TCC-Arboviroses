@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from . import config
 from .explicacao import (ExplicadorIndisponivel, monta_atribuicoes,
                           shap_vetor, sinais_presentes)
+from . import monitor
 from .linguagem import gerar_explicacao
 from .modelo import ModeloIndisponivel, servico_modelo
 from .schemas import PedidoAnalise
@@ -83,8 +84,21 @@ async def excecao_generica(request: Request, exc: Exception):
 
 @app.get("/api/status")
 async def status():
-    """Usado por monitoramento simples; não expõe detalhe de implementação."""
-    return {"modelo_disponivel": servico_modelo.disponivel}
+    """Usado por monitoramento simples; não expõe detalhe de implementação.
+    "hoje" traz os contadores do dia (UTC) para o responsável acompanhar a
+    cota da Groq: zeram a cada dia e a cada reinício do servidor."""
+    from .linguagem import disjuntor
+    return {
+        "modelo_disponivel": servico_modelo.disponivel,
+        "redacao_por_llm_configurada": bool(config.GROQ_API_KEY),
+        "disjuntor_groq_aberto": disjuntor.aberto(),
+        "limites": {
+            "analises_por_dia": config.LIMITE_GLOBAL_POR_DIA,
+            "chamadas_groq_por_minuto": config.LIMITE_LLM_POR_MINUTO,
+            "chamadas_groq_simultaneas": config.LIMITE_LLM_SIMULTANEAS,
+        },
+        "hoje": monitor.resumo(),
+    }
 
 
 @app.post("/api/analisar")
@@ -104,6 +118,7 @@ async def analisar(request: Request):
     chave = _chave_cache(pedido)
     guardado = _cache_respostas.obtem(chave)
     if guardado is not None:
+        monitor.registra_cache()
         return guardado
 
     try:
@@ -187,18 +202,20 @@ async def _processa(pedido: PedidoAnalise) -> dict:
         "atribuicoes": atribuicoes,
     }
 
+    monitor.registra_analise()
     if teto_global_atingido():
         from .linguagem import explicacao_referencia
-        texto, origem = explicacao_referencia(caso), "referencia"
+        texto, origem, motivo = explicacao_referencia(caso), "referencia", monitor.LIMITE_DIARIO
     else:
-        texto, origem = await asyncio.to_thread(gerar_explicacao, caso)
+        texto, origem, motivo = await asyncio.to_thread(gerar_explicacao, caso)
 
     resultado_verificacao = verifica(texto, caso)
     if origem == "modelo" and resultado_verificacao["reprovacao_grave"]:
         from .linguagem import explicacao_referencia
         texto = explicacao_referencia(caso)
-        origem = "referencia"
+        origem, motivo = "referencia", monitor.TEXTO_REPROVADO
         resultado_verificacao = verifica(texto, caso)
+    monitor.registra_texto(origem, motivo)
 
     atribuicoes_resposta = [
         {
@@ -217,6 +234,7 @@ async def _processa(pedido: PedidoAnalise) -> dict:
         "atribuicoes": atribuicoes_resposta,
         "explicacao": texto,
         "origem_explicacao": origem,
+        "motivo_referencia": motivo,
         "verificacao": {
             "aprovada": resultado_verificacao["aprovado"],
             "criterios_falhos": resultado_verificacao["falhas"],

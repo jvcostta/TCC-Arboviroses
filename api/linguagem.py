@@ -174,13 +174,14 @@ class Disjuntor:
             self._falhas += 1
             if self._falhas >= config.DISJUNTOR_FALHAS_SEGUIDAS:
                 self._pausado_ate = time.monotonic() + config.DISJUNTOR_PAUSA_SEGUNDOS
-                logger.warning(
+                logger.error(
                     "disjuntor aberto após %d falhas seguidas da Groq; "
                     "pausando por %ds", self._falhas, config.DISJUNTOR_PAUSA_SEGUNDOS)
 
 
 disjuntor = Disjuntor()
 
+from . import monitor  # noqa: E402
 from .seguranca import LimitadorMemoria  # noqa: E402
 
 _limitador_llm = LimitadorMemoria()
@@ -204,7 +205,10 @@ def _get_cliente():
 
         cliente = OpenAI(base_url="https://api.groq.com/openai/v1",
                           api_key=config.GROQ_API_KEY,
-                          timeout=config.TIMEOUT_GROQ_SEGUNDOS)
+                          timeout=config.TIMEOUT_GROQ_SEGUNDOS,
+                          # sem repetições automáticas: uma falha da Groq vira
+                          # referência na hora, e o disjuntor conta a falha
+                          max_retries=0)
         vivos = sorted(m.id for m in cliente.models.list().data)
         modelo = next((m for m in config.PREFERENCIA_MODELOS_LLM if m in vivos), None)
         if modelo is None:
@@ -237,34 +241,38 @@ def _explicacao_llm(caso: dict) -> str:
     raise RuntimeError(f"resposta vazia (finish_reason={motivo})")
 
 
-def gerar_explicacao(caso: dict) -> tuple[str, str]:
-    """Devolve (texto, origem), origem em {"modelo", "referencia"}.
-    Nunca levanta exceção: qualquer falha degrada para a referência
-    (briefing 7.5)."""
+def gerar_explicacao(caso: dict) -> tuple[str, str, str | None]:
+    """Devolve (texto, origem, motivo), origem em {"modelo", "referencia"};
+    motivo diz por que veio a referência (ver api/monitor.py) e é None
+    quando o texto veio da Groq. Nunca levanta exceção: qualquer falha
+    degrada para a referência (briefing 7.5)."""
     referencia = explicacao_referencia(caso)
 
     if not config.GROQ_API_KEY:
-        return referencia, "referencia"
+        return referencia, "referencia", monitor.REDACAO_DESATIVADA
     if disjuntor.aberto():
         logger.info("disjuntor aberto: usando gerador de referência")
-        return referencia, "referencia"
+        return referencia, "referencia", monitor.GROQ_INDISPONIVEL
     # teto global por minuto (soma de todos os IPs): segura ataques distribuídos
     ok, _ = _limitador_llm.permite("llm:global:min", config.LIMITE_LLM_POR_MINUTO, 60)
     if not ok:
-        logger.info("limite global de chamadas por minuto: usando gerador de referência")
-        return referencia, "referencia"
+        logger.warning("limite global de chamadas por minuto: usando gerador de referência")
+        return referencia, "referencia", monitor.SOBRECARGA
     # no máximo N chamadas simultâneas; não espera na fila, degrada na hora
     if not _semaforo_llm.acquire(blocking=False):
-        logger.info("limite de chamadas simultâneas: usando gerador de referência")
-        return referencia, "referencia"
+        logger.warning("limite de chamadas simultâneas: usando gerador de referência")
+        return referencia, "referencia", monitor.SOBRECARGA
 
     try:
         texto = _explicacao_llm(caso)
         disjuntor.registra_sucesso()
-        return texto, "modelo"
+        return texto, "modelo", None
     except Exception as e:  # noqa: BLE001 -- qualquer falha degrada, por design
-        logger.warning("falha na chamada à Groq, usando referência: %s", e)
+        limite = getattr(e, "status_code", None) == 429
+        tipo = "limite_da_groq" if limite else ("tempo_esgotado" if "timeout" in type(e).__name__.lower() else "erro")
+        logger.warning("falha na chamada à Groq (%s), usando referência: %s", tipo, e)
+        monitor.registra_falha_groq(tipo)
         disjuntor.registra_falha()
-        return referencia, "referencia"
+        return referencia, "referencia", (monitor.GROQ_LIMITE if limite else monitor.GROQ_INDISPONIVEL)
     finally:
         _semaforo_llm.release()

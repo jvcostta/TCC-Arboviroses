@@ -30,6 +30,8 @@ export interface Resposta {
   atribuicoes: Atribuicao[];
   explicacao: string;
   origem_explicacao: 'modelo' | 'referencia' | string;
+  /** por que a explicação veio do gerador de referência; null quando veio da Groq */
+  motivo_referencia?: string | null;
   verificacao: { aprovada: boolean; criterios_falhos: string[] };
 }
 

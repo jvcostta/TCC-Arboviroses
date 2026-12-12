@@ -8,6 +8,7 @@ mesma interface (reservar/):contagem.
 """
 
 import json
+import logging
 import threading
 import time
 
@@ -36,6 +37,8 @@ class LimitadorMemoria:
             eventos.append(agora)
             return True, 0.0
 
+
+logger = logging.getLogger("arboviroses.seguranca")
 
 _limitador = LimitadorMemoria()
 _contador_global_lock = threading.Lock()
@@ -81,6 +84,9 @@ def teto_global_atingido() -> bool:
             _contador_global["dia"] = hoje
             _contador_global["n"] = 0
         _contador_global["n"] += 1
+        if _contador_global["n"] == config.LIMITE_GLOBAL_POR_DIA + 1:
+            logger.error("teto diário de %d análises atingido: até a virada do dia (UTC), "
+                         "as explicações vêm do gerador de referência", config.LIMITE_GLOBAL_POR_DIA)
         return _contador_global["n"] > config.LIMITE_GLOBAL_POR_DIA
 
 
