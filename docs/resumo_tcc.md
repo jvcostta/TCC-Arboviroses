@@ -512,7 +512,7 @@ Nenhuma das 60 explicações apresentou cifra inventada, e nenhuma inverteu o se
 
 Duas falhas reais em 60 (3,3%), ambas com o mesmo padrão: o achado omitido pesava **por estar ausente**. A verificação de direção não cobre achados ausentes (a redação correta posiciona o sinal junto da doença oposta, "a ausência de artralgia, típica da Chikungunya, favorece dengue"); o verificador não foi calibrado contra as próprias reprovações para evitar ajuste ao resultado desejado.
 
-### 12.5 Avaliação humana (pareada e cega)
+### 12.5 Avaliação humana (pareada, origem ocultada)
 
 - **Delineamento:** 40 casos sorteados por cenário; dois textos (A e B, ordem sorteada caso a caso, gabarito em arquivo separado aberto só na análise). Preferência e notas respondidas em **20 casos**, dos quais **7 são erros do classificador** e 13 acertos.
 - **Preferência pela camada generativa:** **16 de 20 (80,0%)**; IC95% de Wilson 58,4% a 91,9%; binomial exato p = 0,012. Entre os 13 acertos, 10; entre os 7 erros, 6.
@@ -537,7 +537,7 @@ Duas falhas reais em 60 (3,3%), ambas com o mesmo padrão: o achado omitido pesa
 2. Avaliador único (o autor), sem coeficiente kappa.
 3. Cegamento imperfeito: os textos diferem em extensão (~55 contra ~105 palavras), o que revela a origem e favorece o LLM.
 4. N pequeno (20 casos pareados).
-5. Dados retrospectivos de notificação, sem validação prospectiva em serviço. Desempenho de 0,74 não autoriza uso autônomo.
+5. Dados retrospectivos de notificação, sem validação prospectiva em serviço. Desempenho de 0,7392 (limiar 0,50) e 0,7353 (0,56) não autoriza uso autônomo.
 6. O modelo deixa passar 42,1% das Chikungunyas no limiar 0,50 (35,4% em 0,56).
 7. A avaliação mede qualidade da explicação, não efeito sobre a decisão do profissional.
 8. Inferência por API de terceiro no protótipo.
