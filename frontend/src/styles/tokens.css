@@ -1,19 +1,20 @@
-/* Tokens da identidade do protótipo (docs/prototipo.html).
+/* Tokens da identidade do protótipo (docs/prototipo.html), só no tema escuro
+   (decisão do autor em 12/12/2026: o tema claro foi retirado).
    Cor com significado: --dengue só Dengue, --chik só Chikungunya,
    --incerto só a faixa de 45% a 55%. Todo o resto é neutro. */
 :root {
-  --bg: #F1EEF7;
-  --bg2: #E5E0F0;
-  --card: #FBFAFE;
-  --ink: #1A1733;
-  --muted: #55516F;
-  --line: #CEC7DE;          /* divisórias decorativas */
-  --line-strong: #8A84A6;   /* bordas de controles: 3:1 sobre --bg e --card */
-  --dengue: #C3342A;
-  --chik: #0A7672;
-  --incerto: #925E0F;   /* escurecido do protótipo (#9A6110) para 4,5:1 sobre --bg; aprovado */
-  --neutral: #5E5888;
-  color-scheme: light;
+  --bg: #121129;
+  --bg2: #1D1B3F;
+  --card: #1A1937;
+  --ink: #ECE9FA;
+  --muted: #A9A4C8;
+  --line: #36325F;          /* divisórias decorativas */
+  --line-strong: #6E68A0;   /* bordas de controles: 3:1 sobre --bg e --card */
+  --dengue: #FF6F62;
+  --chik: #43D1C5;
+  --incerto: #F0B23E;
+  --neutral: #9A94C8;
+  color-scheme: dark;
 
   --font-ui: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-texto: "Newsreader Variable", Georgia, "Times New Roman", serif;
@@ -35,22 +36,5 @@
 
   --ease-out: cubic-bezier(.2, .7, .2, 1);
   --sombra-pop: 0 18px 48px -12px rgb(0 0 0 / .35);
-  --veu: rgb(18 17 41 / .28);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121129;
-    --bg2: #1D1B3F;
-    --card: #1A1937;
-    --ink: #ECE9FA;
-    --muted: #A9A4C8;
-    --line: #36325F;
-    --line-strong: #6E68A0;
-    --dengue: #FF6F62;
-    --chik: #43D1C5;
-    --incerto: #F0B23E;
-    --neutral: #9A94C8;
-    color-scheme: dark;
-  }
+  --veu: rgb(0 0 0 / .5);
 }

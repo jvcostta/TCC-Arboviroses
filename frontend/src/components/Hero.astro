@@ -17,7 +17,7 @@ const fichas = (['dengue', 'chik'] as const).map((id) => ({ id, ...virus[id] }))
   <canvas class="hero-cena" aria-hidden="true" data-cena></canvas>
   <div class="hero-inner">
     <div class="hero-texto" data-evitar>
-      <h1 id="h-hero"><span>Dengue</span><span>ou chikun&shy;gunya?</span></h1>
+      <h1 id="h-hero"><span>Dengue ou</span> <span>Chikungunya?</span></h1>
       <p class="lede">
         Um modelo de aprendizado de máquina classifica o caso suspeito a partir dos sinais
         registrados no SINAN e explica, em português, em que se apoiou.
@@ -25,7 +25,7 @@ const fichas = (['dengue', 'chik'] as const).map((id) => ({ id, ...virus[id] }))
       <p class="aviso">Apoio à decisão. Não substitui avaliação médica.</p>
       <div class="acoes">
         <a class="btn primario" href="/testar">Testar o modelo</a>
-        <a class="btn" href="#problema">Conhecer a pesquisa</a>
+        <a class="btn conhecer" href="#problema">Conhecer a pesquisa</a>
       </div>
     </div>
 
@@ -82,11 +82,13 @@ const fichas = (['dengue', 'chik'] as const).map((id) => ({ id, ...virus[id] }))
   }
   .hero-inner :is(a, button, .foco) { pointer-events: auto; }
   .hero-texto { align-self: start; }
+  /* as duas linhas sempre inteiras: o tamanho acompanha a largura para
+     "Chikungunya?" caber sem hífen, do celular de 360px ao desktop */
   h1 {
-    font-size: var(--fs-h1); line-height: .92; letter-spacing: -.035em; font-weight: 800;
-    margin: 0; max-width: 9ch;
+    font-size: min(var(--fs-h1), 12.4vw, 86px); line-height: .95; letter-spacing: -.035em; font-weight: 800;
+    margin: 0;
   }
-  h1 span { display: block; }
+  h1 span { display: block; white-space: nowrap; }
   .lede {
     margin: 28px 0 0; max-width: 34ch; font-family: var(--font-texto);
     font-size: clamp(20px, 2vw, 25px); line-height: 1.45;
@@ -130,11 +132,18 @@ const fichas = (['dengue', 'chik'] as const).map((id) => ({ id, ...virus[id] }))
   @media (hover: none) { .dica { display: none; } }
 
   @media (max-width: 860px) {
-    .hero-inner { grid-template-columns: 1fr; grid-template-rows: auto; padding-top: 104px; }
-    .palco { flex: none; height: clamp(220px, 62vw, 340px); min-height: 0; }
-    .hero-virion { margin-top: 32px; }
-    /* no celular o seletor vem antes do vírion, perto de onde o olho está */
-    .foco { order: -1; margin: 0; padding-top: 0; border-top: 0; }
+    .hero-inner { grid-template-columns: 1fr; grid-template-rows: auto; padding-top: 96px; }
+    /* no celular o texto do hero fica centralizado e enxuto */
+    .hero-texto { text-align: center; }
+    h1 { font-size: min(12.4vw, 72px); }
+    .lede { margin-inline: auto; font-size: 19px; }
+    .acoes { justify-content: center; }
+    .conhecer { display: none; }
+    .palco { flex: none; height: clamp(200px, 56vw, 320px); min-height: 0; }
+    .hero-virion { margin-top: 8px; }
+    .foco { text-align: center; }
+    .foco .ficha { text-align: left; }
+    .hero-meta { justify-content: center; text-align: center; }
     .dica { margin-left: 0; }
   }
   @media (max-width: 420px) {
