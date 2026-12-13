@@ -1,11 +1,34 @@
 ---
+import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import { base } from '../data/resultados';
 import { inteiro } from '../lib/formato';
+import fotoJoao from '../assets/equipe/joao-victor-andrade.jpg';
+import fotoGlauco from '../assets/equipe/glauco-pedrosa.png';
 
 const pessoas = [
-  { iniciais: 'JV', nome: 'João Victor Costa Andrade', papel: 'Autor' },
-  { iniciais: 'GP', nome: 'Prof. Dr. Glauco Vitor Pedrosa', papel: 'Orientador' },
+  {
+    nome: 'João Victor Costa Andrade',
+    papel: 'Autor',
+    foto: fotoJoao,
+    // adaptado pelo autor a partir do seu perfil profissional
+    bio: [
+      'Graduando em Engenharia de Software pela Universidade de Brasília e autor deste trabalho. É desenvolvedor full stack e engenheiro de IA, com atuação em modelos de linguagem, sistemas multiagentes (LangChain, CrewAI e LangGraph) e pipelines de dados para RAG.',
+      'Neste TCC, conduziu o trabalho de ponta a ponta: a preparação dos dados do SINAN, a investigação dos vazamentos de informação, a seleção e a avaliação do modelo, a camada de explicação com modelo de linguagem e esta aplicação web, feita com Python (FastAPI) e TypeScript.',
+      'Trabalha com mapeamento de processos para automação e com o ciclo completo de produtos de IA, da modelagem de dados (PostgreSQL e NoSQL) ao deploy em nuvem (Docker e AWS), com atenção à LGPD e à governança dos dados.',
+    ],
+  },
+  {
+    nome: 'Prof. Dr. Glauco Vitor Pedrosa',
+    papel: 'Orientador',
+    foto: fotoGlauco,
+    // texto informado pelo autor
+    bio: [
+      'Professor da Universidade de Brasília (UnB), atuando no curso de Engenharia de Software (FCTE/UnB) e no Programa de Pós-Graduação em Computação Aplicada (PPCA/UnB). Possui pós-doutorado e doutorado em Ciências da Computação e Matemática Computacional pela USP, mestrado e graduação em Ciência da Computação pela UFU.',
+      'Em 2013, foi pesquisador visitante no National Institutes of Health (NIH), nos Estados Unidos, desenvolvendo pesquisas em processamento de imagens aplicado à área médica. Atua nas áreas de Inteligência Artificial, Ciência de Dados, Processamento de Imagens, Visão Computacional e Governo Digital.',
+      'Desde 2018, participa de projetos de pesquisa, desenvolvimento e inovação em parceria com órgãos do Governo Federal, com foco na transformação digital, na melhoria da experiência do usuário, na modernização de serviços públicos e no apoio à formulação de políticas públicas baseadas em dados.',
+    ],
+  },
 ];
 ---
 <Base pagina="equipe" titulo="Equipe · Triagem de Arboviroses" descricao="Autor, orientador e instituição do trabalho de conclusão de curso sobre triagem de Dengue e Chikungunya.">
@@ -19,11 +42,19 @@ const pessoas = [
       <ul class="pessoas">
         {pessoas.map((p) => (
           <li class="pessoa">
-            <span class="avatar" aria-hidden="true">{p.iniciais}</span>
-            <div>
+            <Image
+              src={p.foto}
+              alt={`Foto de ${p.nome}`}
+              widths={[180, 360]}
+              sizes="(max-width: 760px) 120px, 180px"
+              format="webp"
+              quality={80}
+              class="foto"
+            />
+            <div class="pessoa-txt">
               <h2>{p.nome}</h2>
-              <p>{p.papel}</p>
-              <p>Universidade de Brasília, FGA</p>
+              <p class="papel">{p.papel} · Universidade de Brasília</p>
+              {p.bio.map((par) => <p class="bio">{par}</p>)}
             </div>
           </li>
         ))}
@@ -46,23 +77,25 @@ const pessoas = [
   .equipe { padding-top: calc(var(--header-h) + clamp(48px, 8vw, 96px)); border-top: 0; }
   h1 { font-size: var(--fs-h2); line-height: 1; letter-spacing: -.03em; font-weight: 800; margin: 0 0 24px; }
   .prose { margin: 0; }
-  .pessoas { list-style: none; padding: 0; margin: clamp(40px, 6vw, 64px) 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .pessoas { list-style: none; padding: 0; margin: clamp(40px, 6vw, 64px) 0 0; display: grid; gap: 20px; }
   .pessoa {
-    display: grid; grid-template-columns: 72px 1fr; gap: 20px; align-items: center;
-    padding: 28px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+    display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: start;
+    padding: clamp(20px, 3vw, 36px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
   }
-  .avatar {
-    width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center;
-    background: var(--bg2); border: 1.5px solid var(--line-strong); font-weight: 800; font-size: 24px;
+  .foto {
+    width: 180px; height: 225px; object-fit: cover; object-position: 50% 25%;
+    border-radius: 12px; border: 1px solid var(--line); background: var(--bg2);
   }
   .pessoa h2 { margin: 0; font-size: var(--fs-h3); line-height: 1.15; letter-spacing: -.015em; }
-  .pessoa p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  .papel { margin: 6px 0 14px; color: var(--muted); font-size: 15px; }
+  .bio { margin: 0 0 12px; max-width: 68ch; font-family: var(--font-texto); font-size: 18px; line-height: 1.6; }
+  .bio:last-child { margin-bottom: 0; }
   .fonte { margin-top: clamp(56px, 8vw, 96px); }
   .fonte h2 { margin: 0 0 12px; font-size: var(--fs-h3); }
   .aviso { margin: 16px 0 0; color: var(--muted); font-size: 15px; }
   @media (max-width: 760px) {
-    .pessoas { grid-template-columns: 1fr; }
-    .pessoa { grid-template-columns: 56px 1fr; padding: 20px; }
-    .avatar { width: 56px; height: 56px; font-size: 19px; }
+    .pessoa { grid-template-columns: 1fr; }
+    .foto { width: 120px; height: 150px; }
+    .bio { font-size: 17px; }
   }
 </style>
