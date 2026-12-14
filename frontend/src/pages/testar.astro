@@ -164,13 +164,14 @@ const grupos = [
   fieldset { border: 0; margin: 0 0 28px; padding: 0; min-width: 0; }
   legend { font-weight: 700; font-size: 18px; margin-bottom: 12px; padding: 0; }
 
-  .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip-w { display: inline-flex; align-items: center; }
-  .chip { position: relative; display: inline-flex; cursor: pointer; }
+  /* duas colunas de largura igual, na ordem da ficha: Febre | Mialgia, Cefaleia | Exantema... */
+  .chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+  .chip-w { display: flex; align-items: stretch; min-width: 0; }
+  .chip { position: relative; display: flex; flex: 1; min-width: 0; cursor: pointer; }
   .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
   .chip span {
-    display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px 0 14px;
-    border: 1.5px solid var(--line-strong); border-right: 0; border-radius: 999px 0 0 999px;
+    display: flex; align-items: center; flex: 1; min-width: 0; min-height: 44px; padding: 8px 10px 8px 14px; line-height: 1.25;
+    border: 1.5px solid var(--line-strong); border-right: 0; border-radius: 22px 0 0 22px;
     font-size: 15px; background: var(--card); transition: background-color .15s, color .15s;
   }
   .chip input:checked + span { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
@@ -180,7 +181,7 @@ const grupos = [
   .chip:hover input:checked + span { background: color-mix(in srgb, var(--ink) 88%, var(--bg)); }
   .info {
     display: inline-grid; place-items: center; width: 44px; min-height: 44px; padding: 0 4px 0 0;
-    border: 1.5px solid var(--line-strong); border-radius: 0 999px 999px 0;
+    border: 1.5px solid var(--line-strong); border-radius: 0 22px 22px 0;
     background: var(--card); color: var(--muted); cursor: help;
   }
   .info:hover { color: var(--ink); background: var(--bg2); }
@@ -189,8 +190,10 @@ const grupos = [
   .chip-w:has(input:checked) .info { border-color: var(--ink); }
   .campos input::placeholder { color: var(--muted); opacity: 1; }
 
-  .campos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  .campos label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+  /* duas colunas, com os campos alinhados pela base mesmo quando o rótulo quebra */
+  .campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+  .campos label { display: grid; grid-template-rows: 1fr auto; align-items: end; gap: 6px; font-size: 14px; font-weight: 600; }
+  .campos .campo-erro { grid-row: 3; }
   .campos input, .campos select {
     font: inherit; font-weight: 400; font-size: 16px; min-height: 46px; padding: 0 12px;
     border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--ink); width: 100%;
@@ -241,5 +244,13 @@ const grupos = [
     .acoes .btn { flex: 1 1 auto; }
     .contagem { flex-basis: 100%; }
   }
-  @media (max-width: 380px) { .campos { grid-template-columns: 1fr; } }
+  /* celular: as duas colunas continuam, com fonte, espaçamento e botão de informação menores */
+  @media (max-width: 420px) {
+    .chips { gap: 6px 8px; }
+    .chip span { font-size: 14px; padding: 6px 6px 6px 11px; }
+    .chip input:checked + span::before { margin-right: 6px; flex: none; }
+    .info { width: 34px; padding: 0; }
+    .info svg { width: 16px; height: 16px; }
+  }
+  @media (max-width: 340px) { .chips, .campos { grid-template-columns: 1fr; } }
 </style>
