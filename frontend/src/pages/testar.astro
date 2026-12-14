@@ -6,6 +6,21 @@ import { termosClinicos } from '../data/glossario';
 import { avisoTestar, chikPerdidas } from '../data/resultados';
 import '../styles/resultado.css';
 
+// casos reais do teste reservado (gerados a partir da base pelo autor); sem o arquivo, a seção não aparece
+const arquivos = import.meta.glob('../data/casos_reais.json', { eager: true, import: 'default' });
+type CasoReal = { id: string; classe_real: string; pedido: { sinais: Record<string, number>; idade: number; sexo: string; gestacao: number; mes_sintoma: number } };
+const dadosReais = Object.values(arquivos)[0] as { fonte?: string; casos?: CasoReal[] } | undefined;
+const casosReais = dadosReais?.casos ?? [];
+const rotuloDe = new Map([...sinaisClinicos, ...comorbidades].map((s) => [s.chave, s.rotulo.toLowerCase()]));
+const sexoTxt: Record<string, string> = { F: 'feminino', M: 'masculino', I: 'sexo ignorado' };
+const resumo = (c: CasoReal) => {
+  const presentes = Object.entries(c.pedido.sinais).filter(([, v]) => v === 1).map(([k]) => rotuloDe.get(k as never) ?? k);
+  return {
+    sinais: presentes.length ? presentes.join(', ') : 'nenhum sinal marcado',
+    dados: `${c.pedido.idade} anos, ${sexoTxt[c.pedido.sexo] ?? c.pedido.sexo}, ${meses[c.pedido.mes_sintoma - 1]?.toLowerCase() ?? ''}`,
+  };
+};
+
 const grupos = [
   { id: 'sinais', legenda: 'Sinais e sintomas', itens: sinaisClinicos },
   { id: 'comorb', legenda: 'Comorbidades', itens: comorbidades },
@@ -21,6 +36,31 @@ const grupos = [
         sinal para ver o que ele significa.
       </p>
       <p class="aviso-topo">Apoio à decisão. Não substitui avaliação médica.</p>
+
+      {casosReais.length > 0 && (
+        <section class="casos" aria-labelledby="h-casos">
+          <h2 id="h-casos">Casos reais do teste reservado</h2>
+          <p class="casos-desc">
+            Registros do SINAN que o modelo nunca viu no treino. Escolha um para preencher a ficha e analise:
+            a doença confirmada aparece junto do resultado, para comparar.
+          </p>
+          <ul class="casos-lista">
+            {casosReais.map((c, i) => {
+              const r = resumo(c);
+              return (
+                <li>
+                  <button type="button" class="caso" data-caso={JSON.stringify({ id: c.id, classe_real: c.classe_real, pedido: c.pedido })} aria-pressed="false">
+                    <b>Caso {i + 1}</b>
+                    <span class="caso-sinais">{r.sinais}</span>
+                    <span class="caso-dados">{r.dados}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {dadosReais?.fonte && <p class="casos-fonte">Fonte: {dadosReais.fonte}.</p>}
+        </section>
+      )}
 
       <div class="instrumento">
         <form class="fig ficha" id="ficha" novalidate>
@@ -173,6 +213,22 @@ const grupos = [
   .vazio h2 { color: var(--ink); margin: 0; font-size: 22px; }
   .vazio p { margin: 0; }
   .vazio-nota { font-size: 14px; }
+
+  .casos { margin-top: clamp(40px, 6vw, 64px); }
+  .casos h2 { margin: 0 0 8px; font-size: var(--fs-h3); }
+  .casos-desc { margin: 0 0 16px; color: var(--muted); max-width: 70ch; }
+  .casos-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+  .caso {
+    display: grid; gap: 4px; width: 100%; height: 100%; text-align: left; cursor: pointer;
+    padding: 14px 16px; border-radius: 12px; font: inherit; color: var(--ink);
+    background: var(--card); border: 1.5px solid var(--line-strong);
+  }
+  .caso:hover { background: var(--bg2); }
+  .caso[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .caso b { font-size: 15px; }
+  .caso-sinais { font-size: 14px; }
+  .caso-dados { font-size: 13px; color: var(--muted); }
+  .casos-fonte { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 
   .desempenho { margin: 28px 0 0; font-size: 14px; color: var(--muted); max-width: 72ch; }
 

@@ -106,3 +106,12 @@
 /* texto com ressalva: menor, apagado e com a ressalva acima */
 .resultado .expl.ressalva { margin-top: 12px; font-size: 16px; color: var(--muted); padding-left: 14px; border-left: 2px solid var(--line-strong); }
 .resultado .verif.falhou { padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; font-size: 14px; }
+
+/* caso real: doença confirmada no SINAN ao lado da classificação */
+.resultado .comparacao { margin: 0 0 18px; padding: 12px 14px; border: 1.5px solid var(--line-strong); border-radius: 10px; }
+.resultado .comparacao p { margin: 0; }
+.resultado .comp-linha { font-size: 16px; }
+.resultado .comp-linha .dengue { color: var(--dengue); }
+.resultado .comp-linha .chik { color: var(--chik); }
+.resultado .comp-veredito { margin-top: 4px !important; font-size: 14px; color: var(--muted); }
+.resultado .comp-veredito.acerto { color: var(--ink); }

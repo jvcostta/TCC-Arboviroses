@@ -7,6 +7,7 @@ import copy
 import hashlib
 import json
 import logging
+import mimetypes
 import os
 import threading
 import time
@@ -30,6 +31,9 @@ from .seguranca import (ip_do_cliente, teto_global_atingido,
 from .verificacao import verifica
 
 logging.basicConfig(level=logging.INFO)
+
+# a imagem python:slim não conhece .webp; sem isto, as fotos saem como text/plain
+mimetypes.add_type("image/webp", ".webp")
 logger = logging.getLogger("arboviroses.main")
 
 MODO_DEV = config.AMBIENTE != "producao"

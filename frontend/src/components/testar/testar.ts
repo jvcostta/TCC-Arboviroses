@@ -88,6 +88,31 @@ export function iniciaTestar(): void {
   }
   form.addEventListener('change', atualizaContagem);
 
+  // caso real carregado: a comparação só vale enquanto a ficha não for alterada
+  let casoAtual: { id: string; classe_real: string } | null = null;
+  const botoesCaso = [...document.querySelectorAll<HTMLButtonElement>('[data-caso]')];
+  const soltaCaso = () => {
+    casoAtual = null;
+    botoesCaso.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  };
+  form.addEventListener('change', soltaCaso);
+  form.addEventListener('input', soltaCaso);
+  botoesCaso.forEach((b) => b.addEventListener('click', () => {
+    const c = JSON.parse(b.dataset.caso ?? '{}') as { id: string; classe_real: string; pedido: { sinais: Record<string, number>; idade: number; sexo: string; gestacao: number; mes_sintoma: number } };
+    form.reset();
+    limpaErros();
+    todasAsChaves.forEach((k) => (sinal(k).checked = c.pedido.sinais[k] === 1));
+    campo<HTMLInputElement>('idade').value = String(c.pedido.idade);
+    campo<HTMLSelectElement>('sexo').value = c.pedido.sexo;
+    campo<HTMLSelectElement>('gestacao').value = String(c.pedido.gestacao);
+    campo<HTMLSelectElement>('mes').value = String(c.pedido.mes_sintoma);
+    atualizaContagem();
+    soltaCaso();
+    casoAtual = { id: c.id, classe_real: c.classe_real };
+    b.setAttribute('aria-pressed', 'true');
+    form.scrollIntoView({ behavior: reduz() ? 'auto' : 'smooth', block: 'start' });
+  }));
+
   // sexo masculino: a situação gestacional mais provável é "não se aplica"
   campo<HTMLSelectElement>('sexo').addEventListener('change', (e) => {
     const g = campo<HTMLSelectElement>('gestacao');
@@ -191,6 +216,18 @@ export function iniciaTestar(): void {
     const pD = r.probabilidades.Dengue;
     const pC = r.probabilidades.Chikungunya;
     const raiz = el('div', 'revela');
+
+    // caso real: a doença confirmada no SINAN ao lado da classificação da API
+    if (casoAtual) {
+      const comp = el('div', 'comparacao');
+      const conf = el('p', 'comp-linha');
+      conf.append(document.createTextNode('Doença confirmada no SINAN: '), el('b', classeCss(casoAtual.classe_real), casoAtual.classe_real));
+      const acertou = casoAtual.classe_real === r.classe;
+      comp.append(conf, el('p', `comp-veredito ${acertou ? 'acerto' : 'erro'}`, acertou
+        ? 'A classificação do modelo coincide com a doença confirmada.'
+        : 'A classificação do modelo não coincide com a doença confirmada. Erros assim fazem parte do desempenho medido no teste.'));
+      raiz.append(comp);
+    }
 
     // classe e as duas probabilidades, sempre juntas
     const cab = el('div', 'res-cab');
@@ -319,6 +356,7 @@ export function iniciaTestar(): void {
 
   form.querySelector('[data-exemplo]')?.addEventListener('click', () => {
     form.reset();
+    soltaCaso();
     limpaErros();
     exemplo.sinais.forEach((k) => (sinal(k).checked = true));
     campo<HTMLInputElement>('idade').value = String(exemplo.idade);
@@ -330,6 +368,7 @@ export function iniciaTestar(): void {
 
   form.querySelector('[data-limpar]')?.addEventListener('click', () => {
     form.reset();
+    soltaCaso();
     limpaErros();
     atualizaContagem();
     if (!ocupado) { painel.replaceChildren(...vazioOriginal.map((n) => n.cloneNode(true))); painel.setAttribute('aria-busy', 'false'); }
