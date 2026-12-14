@@ -89,16 +89,20 @@ export function iniciaTestar(): void {
   form.addEventListener('change', atualizaContagem);
 
   // caso real carregado: a comparação só vale enquanto a ficha não for alterada
+  type DadoCaso = { id: string; classe_real: string; pedido: { sinais: Record<string, number>; idade: number; sexo: string; gestacao: number; mes_sintoma: number } };
   let casoAtual: { id: string; classe_real: string } | null = null;
-  const botoesCaso = [...document.querySelectorAll<HTMLButtonElement>('[data-caso]')];
+  const botoesCaso = [...document.querySelectorAll<HTMLButtonElement>('button[data-caso]')];
+  const seletorCaso = form.querySelector<HTMLSelectElement>('[data-carregar-caso]');
   const soltaCaso = () => {
     casoAtual = null;
     botoesCaso.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    if (seletorCaso) seletorCaso.value = '';
   };
-  form.addEventListener('change', soltaCaso);
-  form.addEventListener('input', soltaCaso);
-  botoesCaso.forEach((b) => b.addEventListener('click', () => {
-    const c = JSON.parse(b.dataset.caso ?? '{}') as { id: string; classe_real: string; pedido: { sinais: Record<string, number>; idade: number; sexo: string; gestacao: number; mes_sintoma: number } };
+  // mexer na ficha solta o caso; mexer na lista suspensa, não
+  const aoEditar = (e: Event) => { if (e.target !== seletorCaso) soltaCaso(); };
+  form.addEventListener('change', aoEditar);
+  form.addEventListener('input', aoEditar);
+  const carregaCaso = (c: DadoCaso, rolar: boolean) => {
     form.reset();
     limpaErros();
     todasAsChaves.forEach((k) => (sinal(k).checked = c.pedido.sinais[k] === 1));
@@ -107,11 +111,17 @@ export function iniciaTestar(): void {
     campo<HTMLSelectElement>('gestacao').value = String(c.pedido.gestacao);
     campo<HTMLSelectElement>('mes').value = String(c.pedido.mes_sintoma);
     atualizaContagem();
-    soltaCaso();
     casoAtual = { id: c.id, classe_real: c.classe_real };
-    b.setAttribute('aria-pressed', 'true');
-    form.scrollIntoView({ behavior: reduz() ? 'auto' : 'smooth', block: 'start' });
-  }));
+    botoesCaso.forEach((b) => b.setAttribute('aria-pressed', String((JSON.parse(b.dataset.caso ?? '{}') as DadoCaso).id === c.id)));
+    if (seletorCaso) seletorCaso.value = c.id;
+    if (rolar) form.scrollIntoView({ behavior: reduz() ? 'auto' : 'smooth', block: 'start' });
+  };
+  botoesCaso.forEach((b) => b.addEventListener('click', () => carregaCaso(JSON.parse(b.dataset.caso ?? '{}') as DadoCaso, true)));
+  seletorCaso?.addEventListener('change', () => {
+    const op = seletorCaso.selectedOptions[0];
+    if (op?.dataset.caso) carregaCaso(JSON.parse(op.dataset.caso) as DadoCaso, false);
+    else soltaCaso();
+  });
 
   // sexo masculino: a situação gestacional mais provável é "não se aplica"
   campo<HTMLSelectElement>('sexo').addEventListener('change', (e) => {

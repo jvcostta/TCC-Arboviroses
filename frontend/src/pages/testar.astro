@@ -4,20 +4,25 @@ import Termo from '../components/Termo.astro';
 import { sinaisClinicos, comorbidades, opcoesSexo, opcoesGestacao, meses } from '../data/sinais';
 import { termosClinicos } from '../data/glossario';
 import { avisoTestar, chikPerdidas } from '../data/resultados';
+import { gruposCasos } from '../data/casos_grupos';
 import '../styles/resultado.css';
 
 // casos reais do teste reservado (gerados a partir da base pelo autor); sem o arquivo, a seção não aparece
 const arquivos = import.meta.glob('../data/casos_reais.json', { eager: true, import: 'default' });
-type CasoReal = { id: string; classe_real: string; pedido: { sinais: Record<string, number>; idade: number; sexo: string; gestacao: number; mes_sintoma: number } };
+type CasoReal = { id: string; classe_real: string; cenario?: string; pedido: { sinais: Record<string, number>; idade: number; sexo: string; gestacao: number; mes_sintoma: number } };
 const dadosReais = Object.values(arquivos)[0] as { fonte?: string; casos?: CasoReal[] } | undefined;
 const casosReais = dadosReais?.casos ?? [];
+// número de exibição (Caso 1 a 12) e casos de cada grupo, na ordem do arquivo
+const numero = new Map(casosReais.map((c, i) => [c.id, i + 1]));
+const gruposReais = gruposCasos.map((g) => ({ ...g, casos: casosReais.filter((c) => c.cenario === g.cenario) })).filter((g) => g.casos.length);
+const dadoCaso = (c: CasoReal) => JSON.stringify({ id: c.id, classe_real: c.classe_real, pedido: c.pedido });
 const rotuloDe = new Map([...sinaisClinicos, ...comorbidades].map((s) => [s.chave, s.rotulo.toLowerCase()]));
 const sexoTxt: Record<string, string> = { F: 'feminino', M: 'masculino', I: 'sexo ignorado' };
 const resumo = (c: CasoReal) => {
   const presentes = Object.entries(c.pedido.sinais).filter(([, v]) => v === 1).map(([k]) => rotuloDe.get(k as never) ?? k);
   return {
     sinais: presentes.length ? presentes.join(', ') : 'nenhum sinal marcado',
-    dados: `${c.pedido.idade} anos, ${sexoTxt[c.pedido.sexo] ?? c.pedido.sexo}, ${meses[c.pedido.mes_sintoma - 1]?.toLowerCase() ?? ''}`,
+    dados: `${c.pedido.idade} ${c.pedido.idade === 1 ? 'ano' : 'anos'}, ${sexoTxt[c.pedido.sexo] ?? c.pedido.sexo}, ${meses[c.pedido.mes_sintoma - 1]?.toLowerCase() ?? ''}`,
   };
 };
 
@@ -37,27 +42,38 @@ const grupos = [
       </p>
       <p class="aviso-topo">Apoio à decisão. Não substitui avaliação médica.</p>
 
-      {casosReais.length > 0 && (
+      {gruposReais.length > 0 && (
         <section class="casos" aria-labelledby="h-casos">
           <h2 id="h-casos">Casos reais do teste reservado</h2>
           <p class="casos-desc">
-            Registros do SINAN que o modelo nunca viu no treino. Escolha um para preencher a ficha e analise:
-            a doença confirmada aparece junto do resultado, para comparar.
+            Registros do SINAN que o modelo nunca viu no treino, agrupados pelo que se espera da classificação.
+            Escolha um caso para preencher a ficha e clique em Analisar o caso.
           </p>
-          <ul class="casos-lista">
-            {casosReais.map((c, i) => {
-              const r = resumo(c);
-              return (
-                <li>
-                  <button type="button" class="caso" data-caso={JSON.stringify({ id: c.id, classe_real: c.classe_real, pedido: c.pedido })} aria-pressed="false">
-                    <b>Caso {i + 1}</b>
-                    <span class="caso-sinais">{r.sinais}</span>
-                    <span class="caso-dados">{r.dados}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <ol class="grupos">
+            {gruposReais.map((g) => (
+              <li class="grupo">
+                <div class="grupo-txt">
+                  <h3>{g.titulo}</h3>
+                  <p class="grupo-esperado">O modelo deve classificar como <b class:list={[g.esperado === 'Dengue' ? 'dengue' : 'chik']}>{g.esperado}</b>{g.desfecho ? ` ${g.desfecho}.` : g.acerta ? '.' : ', e erra.'}</p>
+                  <p class="grupo-porque">{g.porque}</p>
+                </div>
+                <ul class="grupo-casos">
+                  {g.casos.map((c) => {
+                    const r = resumo(c);
+                    return (
+                      <li>
+                        <button type="button" class="caso" data-caso={dadoCaso(c)} aria-pressed="false" aria-label={`Caso ${numero.get(c.id)}: ${r.sinais}; ${r.dados}`}>
+                          <b>Caso {numero.get(c.id)}</b>
+                          <span class="caso-sinais">{r.sinais}</span>
+                          <span class="caso-dados">{r.dados}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            ))}
+          </ol>
           {dadosReais?.fonte && <p class="casos-fonte">Fonte: {dadosReais.fonte}.</p>}
         </section>
       )}
@@ -121,7 +137,19 @@ const grupos = [
 
           <div class="acoes">
             <span class="contagem num" aria-live="polite" data-contagem>Nenhum sinal marcado</span>
-            <button type="button" class="btn" data-exemplo>Usar um exemplo</button>
+            {gruposReais.length > 0 && (
+              <label class="carregar">
+                <span class="sr">Carregar um caso real</span>
+                <select data-carregar-caso>
+                  <option value="">Carregar um caso real</option>
+                  {gruposReais.map((g) => (
+                    <optgroup label={g.titulo}>
+                      {g.casos.map((c) => <option value={c.id} data-caso={dadoCaso(c)}>Caso {numero.get(c.id)}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+            )}
             <button type="button" class="btn" data-limpar>Limpar</button>
             <button type="submit" class="btn primario" data-enviar>Analisar o caso</button>
           </div>
@@ -220,9 +248,24 @@ const grupos = [
   .casos { margin-top: clamp(40px, 6vw, 64px); }
   .casos h2 { margin: 0 0 8px; font-size: var(--fs-h3); }
   .casos-desc { margin: 0 0 16px; color: var(--muted); max-width: 70ch; }
-  .casos-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+  .grupos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .grupo {
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px 28px; align-items: start;
+    padding: 18px 0; border-bottom: 1px solid var(--line);
+  }
+  .grupo h3 { margin: 0; font-size: 18px; }
+  .grupo-esperado { margin: 4px 0 0; font-size: 15px; }
+  .grupo-esperado .dengue { color: var(--dengue); }
+  .grupo-esperado .chik { color: var(--chik); }
+  .grupo-porque { margin: 6px 0 0; font-size: 14px; color: var(--muted); max-width: 52ch; }
+  .grupo-casos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 8px; }
+  .carregar select {
+    font: inherit; font-size: 15px; font-weight: 600; min-height: 48px; padding: 0 14px; border-radius: 999px;
+    border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); cursor: pointer;
+  }
+  @media (max-width: 860px) { .grupo { grid-template-columns: 1fr; } .grupo-casos { grid-template-columns: repeat(2, minmax(0, 1fr)); } .caso { padding: 12px; } }
   .caso {
-    display: grid; gap: 4px; width: 100%; height: 100%; text-align: left; cursor: pointer;
+    display: grid; gap: 4px; align-content: start; width: 100%; height: 100%; text-align: left; cursor: pointer;
     padding: 14px 16px; border-radius: 12px; font: inherit; color: var(--ink);
     background: var(--card); border: 1.5px solid var(--line-strong);
   }
