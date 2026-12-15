@@ -215,6 +215,9 @@ async def _processa(pedido: PedidoAnalise) -> dict:
 
     resultado_verificacao = verifica(texto, caso)
     if origem == "modelo" and resultado_verificacao["reprovacao_grave"]:
+        # só as regras que falharam; o texto e os dados do caso não vão para o log
+        logger.warning("texto da Groq reprovado: %s",
+                       "; ".join(resultado_verificacao["falhas"]))
         from .linguagem import explicacao_referencia
         texto = explicacao_referencia(caso)
         origem, motivo = "referencia", monitor.TEXTO_REPROVADO
