@@ -149,6 +149,17 @@ export const porCusto = [
   { r: 5.0, limiar: 0.83, revChik: 0.9429, revDengue: 0.2694, macroF1: 0.5187 },
 ] as const;
 
+/** Posições do controle da figura de custo. A do 0,56 adotado (onde o controle
+ *  começa, decisão do autor) usa os valores do TESTE, porque a varredura da CV
+ *  em 0,56 não foi exportada; r ≈ 0,56/0,44 vem da regra limiar = r/(1+r). */
+export type PontoCusto = { r: number; limiar: number; revChik: number; revDengue: number; macroF1: number; teste: boolean };
+export const pontosCusto: PontoCusto[] = [
+  { ...porCusto[0], teste: false },
+  { r: 0.56 / 0.44, limiar: limiares[1].limiar, revChik: limiares[1].revChik, revDengue: limiares[1].revDengue, macroF1: limiares[1].macroF1, teste: true },
+  ...porCusto.slice(1).map((p) => ({ ...p, teste: false })),
+];
+export const custoInicial = 1;
+
 /** §12.2 (SHAP, teste) e §12.1 (ganho, modelo). dir: C = Chikungunya, D = Dengue, V = varia com o valor. */
 export const importancia = [
   { nome: 'Artralgia', dir: 'C', shap: 27.92, ganho: 54.07 },

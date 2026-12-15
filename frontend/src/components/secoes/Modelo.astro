@@ -4,7 +4,7 @@ import Figura from '../charts/Figura.astro';
 import Ranking from '../charts/Ranking.astro';
 import {
   algoritmos, algoritmosFaixaTopo, algoritmosAmostra, teste050, limiares, limiarExtremo,
-  trocaLimiar, chikPerdidas, porCusto, origem,
+  trocaLimiar, chikPerdidas, porCusto, pontosCusto, custoInicial, origem,
 } from '../../data/resultados';
 import { decimal, inteiro, pct, pctDeFracao } from '../../lib/formato';
 
@@ -42,7 +42,8 @@ const SW = 720, SH = 340, ml = 52, mr = 18, mt = 18, mb = 40, x0 = 0.48, x1 = 0.
 const X = (v: number) => ml + ((v - x0) / (x1 - x0)) * (SW - ml - mr);
 const Y = (v: number) => mt + (1 - v) * (SH - mt - mb);
 const linha = (k: 'revChik' | 'revDengue' | 'macroF1') => porCusto.map((p) => `${X(p.limiar).toFixed(1)},${Y(p[k]).toFixed(1)}`).join(' ');
-const p0 = porCusto[0];
+const p0 = pontosCusto[custoInicial];
+const rTexto = (p: { r: number; teste: boolean }) => (p.teste ? `≈ ${decimal(p.r, 2)}` : decimal(p.r, 1));
 ---
 <section class="sec" id="modelo" aria-labelledby="h-modelo">
   <div class="wrap">
@@ -131,7 +132,7 @@ const p0 = porCusto[0];
       <Fragment slot="legenda">Eixo de 0% a 100%. As revocações de Chikungunya e de Dengue têm o mesmo peso no gráfico: o que uma ganha, a outra perde.</Fragment>
     </Figura>
 
-    <Figura class="bloco" id="fig-custo" titulo="Limiar por razão de custo" descricao="Subir o limiar recupera Chikungunyas e perde Dengues. Arraste para ver a troca. Estas curvas são do treino, por isso em r = 1 a revocação de Chikungunya é 57,63%, e não os 57,86% do teste." origem={origem.cv}>
+    <Figura class="bloco" id="fig-custo" titulo="Limiar por razão de custo" descricao="Subir o limiar recupera Chikungunyas e perde Dengues. O controle começa no limiar 0,56 adotado; arraste para ver a troca. As curvas são do treino, por isso em r = 1 a revocação de Chikungunya é 57,63%, e não os 57,86% do teste. Só o ponto 0,56 mostra valores do teste reservado." origem={origem.cv}>
       <div class="legenda">
         <span class="chave"><i class="marca chik"></i>Revocação Chikungunya</span>
         <span class="chave"><i class="marca dengue"></i>Revocação Dengue</span>
@@ -158,8 +159,9 @@ const p0 = porCusto[0];
         </g>
       </svg>
       <div class="custo-ctrl">
-        <label for="custo-r">Razão de custo r: <output class="num" for="custo-r" data-custo-r>{decimal(p0.r, 1)}</output></label>
-        <input type="range" id="custo-r" min="0" max={porCusto.length - 1} step="1" value="0" data-custo-range />
+        <label for="custo-r">Razão de custo r: <output class="num" for="custo-r" data-custo-r>{rTexto(p0)}</output></label>
+        <input type="range" id="custo-r" min="0" max={pontosCusto.length - 1} step="1" value={String(custoInicial)} data-custo-range />
+        <p class="origem-ponto" data-custo-teste hidden={!p0.teste}>Limiar 0,56 adotado. Valores do teste reservado, porque a varredura do treino nesse limiar não foi exportada.</p>
       </div>
       <div class="leitura num" aria-live="polite">
         <div class="chik"><b data-custo-v="revChik">{pctDeFracao(p0.revChik)}</b><span>revocação Chikungunya</span></div>
@@ -177,7 +179,7 @@ const p0 = porCusto[0];
 
 <script>
   import { decimal, pctDeFracao } from '../../lib/formato';
-  import { porCusto } from '../../data/resultados';
+  import { pontosCusto } from '../../data/resultados';
   const fig = document.getElementById('fig-custo');
   if (fig) {
     const SW = 720, SH = 340, ml = 52, mr = 18, mt = 18, mb = 40, x0 = 0.48, x1 = 0.85;
@@ -187,7 +189,7 @@ const p0 = porCusto[0];
     const rOut = fig.querySelector('[data-custo-r]')!;
     const marca = fig.querySelector('[data-custo-marca]')!;
     range.addEventListener('input', () => {
-      const p = porCusto[Number(range.value)];
+      const p = pontosCusto[Number(range.value)];
       const x = String(X(p.limiar));
       const l = marca.querySelector('line')!;
       l.setAttribute('x1', x); l.setAttribute('x2', x);
@@ -195,7 +197,8 @@ const p0 = porCusto[0];
         const k = c.dataset.k as 'revChik' | 'revDengue' | 'macroF1';
         c.setAttribute('cx', x); c.setAttribute('cy', String(Y(p[k])));
       });
-      rOut.textContent = decimal(p.r, 1);
+      rOut.textContent = p.teste ? `≈ ${decimal(p.r, 2)}` : decimal(p.r, 1);
+      fig.querySelector<HTMLElement>('[data-custo-teste]')!.hidden = !p.teste;
       const set = (k: string, v: string) => { const el = fig.querySelector(`[data-custo-v="${k}"]`); if (el) el.textContent = v; };
       set('revChik', pctDeFracao(p.revChik));
       set('revDengue', pctDeFracao(p.revDengue));
@@ -270,6 +273,8 @@ const p0 = porCusto[0];
   .curvas .mk.neutro { fill: var(--neutral); }
   .custo-ctrl { margin-top: 10px; }
   .custo-ctrl label { font-size: var(--fs-small); color: var(--muted); }
+  .origem-ponto { margin: 4px 0 0; font-size: 13px; color: var(--ink); font-family: var(--font-ui); }
+  .origem-ponto[hidden] { display: none; }
   .leitura { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
   .leitura div { border-top: 3px solid var(--line); padding: 10px 2px 0; display: grid; }
   .leitura div.chik { border-color: var(--chik); }
